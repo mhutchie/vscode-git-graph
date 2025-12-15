@@ -78,14 +78,14 @@ export class AvatarManager extends Disposable {
 	 * @param remote The remote that the avatar can be fetched from.
 	 * @param commits The commits that reference the avatar.
 	 */
-	public fetchAvatarImage(email: string, repo: string, remote: string | null, commits: string[]) {
-		if (typeof this.avatars[email] !== 'undefined') {
-			// Avatar exists in the cache
-			let t = (new Date()).getTime();
-			if (this.avatars[email].timestamp < t - 1209600000 || (this.avatars[email].identicon && this.avatars[email].timestamp < t - 345600000)) {
-				// Refresh avatar after 14 days, or if an avatar couldn't previously be found after 4 days
-				this.queue.add(email, repo, remote, commits, false);
-			}
+		public fetchAvatarImage(email: string, repo: string, remote: string | null, commits: string[]) {
+			if (typeof this.avatars[email] !== 'undefined') {
+				// Avatar exists in the cache
+				let t = (new globalThis.Date()).getTime();
+				if (this.avatars[email].timestamp < t - 1209600000 || (this.avatars[email].identicon && this.avatars[email].timestamp < t - 345600000)) {
+					// Refresh avatar after 14 days, or if an avatar couldn't previously be found after 4 days
+					this.queue.add(email, repo, remote, commits, false);
+				}
 
 			this.emitAvatar(email).catch(() => {
 				// Avatar couldn't be found, request it again
@@ -201,13 +201,13 @@ export class AvatarManager extends Disposable {
 	 * @param owner The owner of the repository.
 	 * @param repo The repository that the avatar is used in.
 	 */
-	private fetchFromGithub(avatarRequest: AvatarRequestItem, owner: string, repo: string) {
-		let t = (new Date()).getTime();
-		if (t < this.githubTimeout) {
-			// Defer request until after timeout
-			this.queue.addItem(avatarRequest, this.githubTimeout, false);
-			this.fetchAvatarsInterval();
-			return;
+		private fetchFromGithub(avatarRequest: AvatarRequestItem, owner: string, repo: string) {
+			let t = (new globalThis.Date()).getTime();
+			if (t < this.githubTimeout) {
+				// Defer request until after timeout
+				this.queue.addItem(avatarRequest, this.githubTimeout, false);
+				this.fetchAvatarsInterval();
+				return;
 		}
 
 		this.logger.log('Requesting Avatar for ' + maskEmail(avatarRequest.email) + ' from GitHub');
@@ -242,11 +242,13 @@ export class AvatarManager extends Disposable {
 
 				if (res.statusCode === 200) { // Success
 					let commit: any = JSON.parse(respBody);
-					if (commit.author && commit.author.avatar_url) { // Avatar url found
-						let img = await this.downloadAvatarImage(avatarRequest.email, commit.author.avatar_url + '&size=162');
-						if (img !== null) {
-							this.saveAvatar(avatarRequest.email, img, false);
-						} else {
+						if (commit.author && commit.author.avatar_url) { // Avatar url found
+							const avatarUrl: string = commit.author.avatar_url;
+							const sizedAvatarUrl = avatarUrl.includes('?') ? avatarUrl + '&size=162' : avatarUrl + '?size=162';
+							let img = await this.downloadAvatarImage(avatarRequest.email, sizedAvatarUrl);
+							if (img !== null) {
+								this.saveAvatar(avatarRequest.email, img, false);
+							} else {
 							this.logger.log('Failed to download avatar from GitHub for ' + maskEmail(avatarRequest.email));
 						}
 						return;
@@ -275,13 +277,13 @@ export class AvatarManager extends Disposable {
 	 * Fetch an avatar from GitLab.
 	 * @param avatarRequest The avatar request to fetch.
 	 */
-	private fetchFromGitLab(avatarRequest: AvatarRequestItem) {
-		let t = (new Date()).getTime();
-		if (t < this.gitLabTimeout) {
-			// Defer request until after timeout
-			this.queue.addItem(avatarRequest, this.gitLabTimeout, false);
-			this.fetchAvatarsInterval();
-			return;
+		private fetchFromGitLab(avatarRequest: AvatarRequestItem) {
+			let t = (new globalThis.Date()).getTime();
+			if (t < this.gitLabTimeout) {
+				// Defer request until after timeout
+				this.queue.addItem(avatarRequest, this.gitLabTimeout, false);
+				this.fetchAvatarsInterval();
+				return;
 		}
 
 		this.logger.log('Requesting Avatar for ' + maskEmail(avatarRequest.email) + ' from GitLab');
@@ -430,18 +432,18 @@ export class AvatarManager extends Disposable {
 	 * @param image The image name of the avatar on disk.
 	 * @param identicon Whether this avatar is an identicon.
 	 */
-	private saveAvatar(email: string, image: string, identicon: boolean) {
-		if (typeof this.avatars[email] !== 'undefined') {
-			if (!identicon || this.avatars[email].identicon) {
-				this.avatars[email].image = image;
-				this.avatars[email].identicon = identicon;
+		private saveAvatar(email: string, image: string, identicon: boolean) {
+			if (typeof this.avatars[email] !== 'undefined') {
+				if (!identicon || this.avatars[email].identicon) {
+					this.avatars[email].image = image;
+					this.avatars[email].identicon = identicon;
+				}
+				this.avatars[email].timestamp = (new globalThis.Date()).getTime();
+			} else {
+				this.avatars[email] = { image: image, timestamp: (new globalThis.Date()).getTime(), identicon: identicon };
 			}
-			this.avatars[email].timestamp = (new Date()).getTime();
-		} else {
-			this.avatars[email] = { image: image, timestamp: (new Date()).getTime(), identicon: identicon };
-		}
-		this.extensionState.saveAvatar(email, this.avatars[email]);
-		this.logger.log('Saved Avatar for ' + maskEmail(email));
+			this.extensionState.saveAvatar(email, this.avatars[email]);
+			this.logger.log('Saved Avatar for ' + maskEmail(email));
 		this.emitAvatar(email).then(
 			(sent) => this.logger.log(sent
 				? 'Sent Avatar for ' + maskEmail(email) + ' to the Git Graph View'

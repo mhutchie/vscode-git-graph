@@ -1,6 +1,15 @@
 import * as date from './mocks/date';
 import * as vscode from './mocks/vscode';
 vi.mock('vscode', () => vscode, { virtual: true });
+vi.mock('os', async () => {
+	const actual = await vi.importActual<any>('os');
+	return {
+		...actual,
+		type: vi.fn(),
+		arch: vi.fn(),
+		release: vi.fn()
+	};
+});
 vi.mock('../src/avatarManager');
 vi.mock('../src/dataSource');
 vi.mock('../src/extensionState');
@@ -33,7 +42,7 @@ let extensionState: ExtensionState;
 let avatarManager: AvatarManager;
 let repoManager: RepoManager;
 let spyOnGitGraphViewCreateOrShow: ReturnType<typeof vi.spyOn>, spyOnGetRepos: ReturnType<typeof vi.spyOn>, spyOnGetKnownRepo: ReturnType<typeof vi.spyOn>, spyOnRegisterRepo: ReturnType<typeof vi.spyOn>, spyOnGetCodeReviews: ReturnType<typeof vi.spyOn>, spyOnEndCodeReview: ReturnType<typeof vi.spyOn>, spyOnGetCommitSubject: ReturnType<typeof vi.spyOn>, spyOnLog: ReturnType<typeof vi.spyOn>, spyOnLogError: ReturnType<typeof vi.spyOn>;
-beforeAll(() => {
+beforeEach(() => {
 	onDidChangeConfiguration = new EventEmitter<ConfigurationChangeEvent>();
 	onDidChangeGitExecutable = new EventEmitter<utils.GitExecutable>();
 	logger = new Logger();
@@ -52,7 +61,7 @@ beforeAll(() => {
 	spyOnLogError = vi.spyOn(logger, 'logError');
 });
 
-afterAll(() => {
+afterEach(() => {
 	repoManager.dispose();
 	avatarManager.dispose();
 	extensionState.dispose();
@@ -239,7 +248,7 @@ describe('CommandManager', () => {
 
 	describe('git-graph.addGitRepository', () => {
 		let spyOnIsPathInWorkspace: ReturnType<typeof vi.spyOn>;
-		beforeAll(() => {
+		beforeEach(() => {
 			spyOnIsPathInWorkspace = vi.spyOn(utils, 'isPathInWorkspace');
 		});
 
@@ -350,7 +359,7 @@ describe('CommandManager', () => {
 
 	describe('git-graph.removeGitRepository', () => {
 		let spyOnIgnoreRepo: ReturnType<typeof vi.spyOn>;
-		beforeAll(() => {
+		beforeEach(() => {
 			spyOnIgnoreRepo = vi.spyOn(repoManager, 'ignoreRepo');
 		});
 
@@ -520,7 +529,7 @@ describe('CommandManager', () => {
 
 	describe('git-graph.clearAvatarCache', () => {
 		let spyOnClearCache: ReturnType<typeof vi.spyOn>;
-		beforeAll(() => {
+		beforeEach(() => {
 			spyOnClearCache = vi.spyOn(avatarManager, 'clearCache');
 		});
 
@@ -576,7 +585,7 @@ describe('CommandManager', () => {
 
 	describe('git-graph.fetch', () => {
 		let spyOnGetLastActiveRepo: ReturnType<typeof vi.spyOn>;
-		beforeAll(() => {
+		beforeEach(() => {
 			spyOnGetLastActiveRepo = vi.spyOn(extensionState, 'getLastActiveRepo');
 		});
 
@@ -1184,15 +1193,15 @@ describe('CommandManager', () => {
 		});
 	});
 
-	describe('git-graph.version', () => {
-		let spyOnCopyToClipboard: ReturnType<typeof vi.spyOn>, spyOnGetExtensionVersion: ReturnType<typeof vi.spyOn>, spyOnOsType: ReturnType<typeof vi.spyOn>, spyOnOsArch: ReturnType<typeof vi.spyOn>, spyOnOsRelease: ReturnType<typeof vi.spyOn>;
-		beforeAll(() => {
-			spyOnCopyToClipboard = vi.spyOn(utils, 'copyToClipboard');
-			spyOnGetExtensionVersion = vi.spyOn(utils, 'getExtensionVersion');
-			spyOnOsType = vi.spyOn(os, 'type');
-			spyOnOsArch = vi.spyOn(os, 'arch');
-			spyOnOsRelease = vi.spyOn(os, 'release');
-		});
+		describe('git-graph.version', () => {
+			let spyOnCopyToClipboard: ReturnType<typeof vi.spyOn>, spyOnGetExtensionVersion: ReturnType<typeof vi.spyOn>, spyOnOsType: ReturnType<typeof vi.spyOn>, spyOnOsArch: ReturnType<typeof vi.spyOn>, spyOnOsRelease: ReturnType<typeof vi.spyOn>;
+			beforeEach(() => {
+				spyOnCopyToClipboard = vi.spyOn(utils, 'copyToClipboard');
+				spyOnGetExtensionVersion = vi.spyOn(utils, 'getExtensionVersion');
+				spyOnOsType = os.type as any;
+				spyOnOsArch = os.arch as any;
+				spyOnOsRelease = os.release as any;
+			});
 
 		it('Should display the version information, and copy it to the clipboard', async () => {
 			// Setup
@@ -1291,11 +1300,11 @@ describe('CommandManager', () => {
 		});
 	});
 
-	describe('git-graph.openFile', () => {
-		let spyOnOpenFile: ReturnType<typeof vi.spyOn>;
-		beforeAll(() => {
-			spyOnOpenFile = vi.spyOn(utils, 'openFile');
-		});
+		describe('git-graph.openFile', () => {
+			let spyOnOpenFile: ReturnType<typeof vi.spyOn>;
+			beforeEach(() => {
+				spyOnOpenFile = vi.spyOn(utils, 'openFile');
+			});
 
 		it('Should open the provided file', async () => {
 			spyOnOpenFile.mockResolvedValueOnce(null);

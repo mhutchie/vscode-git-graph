@@ -1,11 +1,13 @@
 type OnCallbacks = { [event: string]: (...args: any[]) => void };
 
-export function mockSpyOnSpawn(spyOnSpawn: ReturnType<typeof vi.spyOn>, callback: (onCallbacks: OnCallbacks, stderrOnCallbacks: OnCallbacks, stdoutOnCallbacks: OnCallbacks) => void) {
-	spyOnSpawn.mockImplementationOnce(() => {
+type SpawnMock = { mockImplementationOnce: (impl: (...args: any[]) => any) => void };
+
+export function mockSpyOnSpawn(spawnMock: SpawnMock, callback: (onCallbacks: OnCallbacks, stderrOnCallbacks: OnCallbacks, stdoutOnCallbacks: OnCallbacks) => void) {
+	spawnMock.mockImplementationOnce(() => {
 		let onCallbacks: OnCallbacks = {}, stderrOnCallbacks: OnCallbacks = {}, stdoutOnCallbacks: OnCallbacks = {};
-		setTimeout(() => {
+		queueMicrotask(() => {
 			callback(onCallbacks, stderrOnCallbacks, stdoutOnCallbacks);
-		}, 1);
+		});
 		return {
 			on: (event: string, callback: (...args: any[]) => void) => onCallbacks[event] = callback,
 			stderr: {

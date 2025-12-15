@@ -12,7 +12,6 @@ let spyOnLog: ReturnType<typeof vi.spyOn>;
 beforeAll(() => {
 	logger = new Logger();
 	spyOnLog = vi.spyOn(logger, 'log');
-	vi.useFakeTimers();
 });
 
 afterAll(() => {
@@ -23,8 +22,13 @@ describe('RepoFileWatcher', () => {
 	let repoFileWatcher: RepoFileWatcher;
 	let callback: MockInstance;
 	beforeEach(() => {
+		vi.useFakeTimers();
 		callback = vi.fn();
 		repoFileWatcher = new RepoFileWatcher(logger, callback);
+	});
+
+	afterEach(() => {
+		vi.useRealTimers();
 	});
 
 	it('Should start and receive file events', () => {

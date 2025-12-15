@@ -5,7 +5,17 @@ vi.mock('fs');
 vi.mock('../src/dataSource');
 vi.mock('../src/extensionState');
 vi.mock('../src/logger');
-vi.mock('../src/utils/bufferedQueue');
+vi.mock('../src/utils/bufferedQueue', async () => {
+	const actual = await vi.importActual<typeof import('../src/utils/bufferedQueue')>('../src/utils/bufferedQueue');
+	return {
+		...actual,
+		BufferedQueue: class BufferedQueue<T> extends actual.BufferedQueue<T> {
+			constructor(onItem: (item: T) => Promise<boolean>, onChanges: () => void) {
+				super(onItem, onChanges, 1);
+			}
+		}
+	};
+});
 
 import * as fs from 'fs';
 import { ConfigurationChangeEvent } from 'vscode';
@@ -14,7 +24,6 @@ import { ExtensionState } from '../src/extensionState';
 import { Logger } from '../src/logger';
 import { ExternalRepoConfig, RepoChangeEvent, RepoManager } from '../src/repoManager';
 import * as utils from '../src/utils';
-import * as bufferedQueue from '../src/utils/bufferedQueue';
 import { EventEmitter } from '../src/utils/event';
 import { BooleanOverride, FileViewType, GitRepoSet, GitRepoState, PullRequestProvider, RepoCommitOrdering } from '../src/types';
 
@@ -28,7 +37,7 @@ let dataSource: DataSource;
 let extensionState: ExtensionState;
 let spyOnGetRepos: ReturnType<typeof vi.spyOn>, spyOnGetIgnoredRepos: ReturnType<typeof vi.spyOn>, spyOnSetIgnoredRepos: ReturnType<typeof vi.spyOn>, spyOnSaveRepos: ReturnType<typeof vi.spyOn>, spyOnTransferRepo: ReturnType<typeof vi.spyOn>, spyOnRepoRoot: ReturnType<typeof vi.spyOn>, spyOnGetSubmodules: ReturnType<typeof vi.spyOn>, spyOnLog: ReturnType<typeof vi.spyOn>, spyOnMkdir: ReturnType<typeof vi.spyOn>, spyOnReaddir: ReturnType<typeof vi.spyOn>, spyOnReadFile: ReturnType<typeof vi.spyOn>, spyOnStat: ReturnType<typeof vi.spyOn>, spyOnWriteFile: ReturnType<typeof vi.spyOn>;
 
-beforeAll(() => {
+beforeEach(() => {
 	onDidChangeConfiguration = new EventEmitter<ConfigurationChangeEvent>();
 	onDidChangeGitExecutable = new EventEmitter<utils.GitExecutable>();
 	logger = new Logger();
@@ -48,17 +57,17 @@ beforeAll(() => {
 	spyOnStat = vi.spyOn(fs, 'stat');
 	spyOnWriteFile = vi.spyOn(fs, 'writeFile');
 
+	spyOnGetRepos.mockReturnValue({});
+	spyOnGetIgnoredRepos.mockReturnValue([]);
+	spyOnRepoRoot.mockResolvedValue(null);
+	spyOnGetSubmodules.mockResolvedValue([]);
+
 	spyOnReadFile.mockImplementation((_: string, callback: (err: NodeJS.ErrnoException | null, data: Buffer) => void) => {
 		callback(new Error(), Buffer.alloc(0));
 	});
-
-	vi.spyOn(bufferedQueue, 'BufferedQueue').mockImplementation(<T>(onItem: (item: T) => Promise<boolean>, onChanges: () => void) => {
-		const realBufferedQueue = vi.importActual('../src/utils/bufferedQueue');
-		return new realBufferedQueue.BufferedQueue(onItem, onChanges, 1);
-	});
 });
 
-afterAll(() => {
+afterEach(() => {
 	extensionState.dispose();
 	dataSource.dispose();
 	logger.dispose();

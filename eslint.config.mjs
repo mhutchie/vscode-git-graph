@@ -1,15 +1,20 @@
-const tseslint = require('@typescript-eslint/eslint-plugin');
-const tsParser = require('@typescript-eslint/parser');
+import { dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import tseslint from '@typescript-eslint/eslint-plugin';
+import tsParser from '@typescript-eslint/parser';
+
+const tsconfigRootDir = dirname(fileURLToPath(import.meta.url));
 
 /** @type {import('eslint').Linter.FlatConfig[]} */
-module.exports = [
+export default [
 	{
 		files: ['**/*.ts'],
 		languageOptions: {
 			parser: tsParser,
 			parserOptions: {
 				project: ['./src/tsconfig.json', './tests/tsconfig.json', './web/tsconfig.json'],
-				tsconfigRootDir: __dirname,
+				tsconfigRootDir,
 				sourceType: 'module'
 			}
 		},
@@ -166,4 +171,3 @@ module.exports = [
 		}
 	}
 ];
-

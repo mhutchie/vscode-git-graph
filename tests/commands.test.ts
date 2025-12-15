@@ -860,7 +860,8 @@ describe('CommandManager', () => {
 			});
 			expect(spyOnGetCommitSubject).toHaveBeenCalledWith('/path/to/repo', '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b');
 			expect(spyOnEndCodeReview).toHaveBeenCalledWith('/path/to/repo', '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b');
-			expect(await vscode.window.showQuickPick.mock.calls[0][0]).toStrictEqual([
+			const quickPickItems = vscode.window.showQuickPick.mock.calls[0][0] as unknown as Promise<any[]>;
+			expect(await quickPickItems).toStrictEqual([
 				{
 					codeReviewRepo: '/path/to/repo',
 					codeReviewId: '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b',
@@ -1053,7 +1054,8 @@ describe('CommandManager', () => {
 			expect(spyOnGetCommitSubject).toHaveBeenCalledTimes(2);
 			expect(spyOnGetCommitSubject).toHaveBeenCalledWith('/path/to/repo', '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b');
 			expect(spyOnGetCommitSubject).toHaveBeenCalledWith('/path/to/repo', '2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c');
-			expect(await vscode.window.showQuickPick.mock.calls[0][0]).toStrictEqual([
+			const quickPickItems = vscode.window.showQuickPick.mock.calls[0][0] as unknown as Promise<any[]>;
+			expect(await quickPickItems).toStrictEqual([
 				{
 					codeReviewRepo: '/path/to/repo',
 					codeReviewId: '2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c',
@@ -1107,7 +1109,8 @@ describe('CommandManager', () => {
 					}
 				});
 			});
-			expect(await vscode.window.showQuickPick.mock.calls[0][0]).toStrictEqual([
+			const quickPickItems = vscode.window.showQuickPick.mock.calls[0][0] as unknown as Promise<any[]>;
+			expect(await quickPickItems).toStrictEqual([
 				{
 					codeReviewRepo: '/path/to/repo',
 					codeReviewId: '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b-2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c',
@@ -1193,15 +1196,15 @@ describe('CommandManager', () => {
 		});
 	});
 
-		describe('git-graph.version', () => {
-			let spyOnCopyToClipboard: ReturnType<typeof vi.spyOn>, spyOnGetExtensionVersion: ReturnType<typeof vi.spyOn>, spyOnOsType: ReturnType<typeof vi.spyOn>, spyOnOsArch: ReturnType<typeof vi.spyOn>, spyOnOsRelease: ReturnType<typeof vi.spyOn>;
-			beforeEach(() => {
-				spyOnCopyToClipboard = vi.spyOn(utils, 'copyToClipboard');
-				spyOnGetExtensionVersion = vi.spyOn(utils, 'getExtensionVersion');
-				spyOnOsType = os.type as any;
-				spyOnOsArch = os.arch as any;
-				spyOnOsRelease = os.release as any;
-			});
+	describe('git-graph.version', () => {
+		let spyOnCopyToClipboard: ReturnType<typeof vi.spyOn>, spyOnGetExtensionVersion: ReturnType<typeof vi.spyOn>, spyOnOsType: ReturnType<typeof vi.spyOn>, spyOnOsArch: ReturnType<typeof vi.spyOn>, spyOnOsRelease: ReturnType<typeof vi.spyOn>;
+		beforeEach(() => {
+			spyOnCopyToClipboard = vi.spyOn(utils, 'copyToClipboard');
+			spyOnGetExtensionVersion = vi.spyOn(utils, 'getExtensionVersion');
+			spyOnOsType = os.type as any;
+			spyOnOsArch = os.arch as any;
+			spyOnOsRelease = os.release as any;
+		});
 
 		it('Should display the version information, and copy it to the clipboard', async () => {
 			// Setup
@@ -1300,11 +1303,11 @@ describe('CommandManager', () => {
 		});
 	});
 
-		describe('git-graph.openFile', () => {
-			let spyOnOpenFile: ReturnType<typeof vi.spyOn>;
-			beforeEach(() => {
-				spyOnOpenFile = vi.spyOn(utils, 'openFile');
-			});
+	describe('git-graph.openFile', () => {
+		let spyOnOpenFile: ReturnType<typeof vi.spyOn>;
+		beforeEach(() => {
+			spyOnOpenFile = vi.spyOn(utils, 'openFile');
+		});
 
 		it('Should open the provided file', async () => {
 			spyOnOpenFile.mockResolvedValueOnce(null);

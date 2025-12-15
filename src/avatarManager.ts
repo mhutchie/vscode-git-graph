@@ -21,7 +21,7 @@ export class AvatarManager extends Disposable {
 	private avatars: AvatarCache;
 	private queue: AvatarRequestQueue;
 	private remoteSourceCache: { [repo: string]: RemoteSource } = {};
-	private interval: NodeJS.Timer | null = null;
+	private interval: NodeJS.Timeout | null = null;
 
 	private githubTimeout: number = 0;
 	private gitLabTimeout: number = 0;
@@ -183,7 +183,7 @@ export class AvatarManager extends Disposable {
 				if (remoteUrl !== null) {
 					// Depending on the domain of the remote repo source, determine the type of source it is
 					let match;
-					if ((match = remoteUrl.match(/^(https:\/\/github\.com\/|git@github\.com:)([^\/]+)\/(.*)\.git$/)) !== null) {
+					if ((match = remoteUrl.match(/^(https:\/\/github\.com\/|git@github\.com:)([^/]+)\/(.*)\.git$/)) !== null) {
 						remoteSource = { type: 'github', owner: match[2], repo: match[3] };
 					} else if (remoteUrl.startsWith('https://gitlab.com/') || remoteUrl.startsWith('git@gitlab.com:')) {
 						remoteSource = { type: 'gitlab' };

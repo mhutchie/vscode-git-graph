@@ -74,26 +74,26 @@ vscode-git-graph-contd/
 ### Initial Setup
 ```bash
 # Install dependencies
-npm install
+pnpm install
 
 # Compile backend (required first time to generate types)
-npm run compile-src
+pnpm run compile-src
 
 # Compile everything
-npm run compile
+pnpm run compile
 ```
 
 ### Build Scripts
 
 | Script | Purpose |
 |--------|---------|
-| `npm run compile` | Compile both backend and frontend |
-| `npm run compile-src` | Compile backend only (generates types for frontend) |
-| `npm run compile-web` | Compile frontend with minification |
-| `npm run compile-web-debug` | Compile frontend without minification |
-| `npm run package-and-install` | Package as VSIX and install locally |
+| `pnpm run compile` | Compile both backend and frontend |
+| `pnpm run compile-src` | Compile backend only (generates types for frontend) |
+| `pnpm run compile-web` | Compile frontend with minification |
+| `pnpm run compile-web-debug` | Compile frontend without minification |
+| `pnpm run package-and-install` | Package as VSIX and install locally |
 
-**Important**: Run `npm run compile-src` before working on frontend code to ensure type definitions are available.
+**Important**: Run `pnpm run compile-src` before working on frontend code to ensure type definitions are available.
 
 ## Code Structure Patterns
 
@@ -124,11 +124,11 @@ npm run compile
 ### Packaging for Local Testing
 ```bash
 # Install VSCE if needed
-npm install -g vsce
+pnpm add -g vsce
 
 # Update version in package.json (e.g., "1.30.0-alpha.0")
 # Then package and install
-npm run package-and-install
+pnpm run package-and-install
 
 # Restart VSCode to use the installed version
 ```
@@ -190,7 +190,7 @@ Git Graph interacts with Git through:
 #### Modifying the Graph Display
 1. Frontend changes in `web/` directory
 2. May need to update backend data fetching
-3. Recompile with `npm run compile-web-debug` for easier debugging
+3. Recompile with `pnpm run compile-web-debug` for easier debugging
 4. Use Webview Developer Tools to inspect rendering
 
 #### Adding Extension Settings

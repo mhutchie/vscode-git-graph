@@ -1,11 +1,11 @@
 {
-	"name": "git-graph",
+	"name": "git-graph-contd",
 	"displayName": "Git Graph",
-	"version": "1.30.0",
-	"publisher": "mhutchie",
+	"version": "1.30.1",
+	"publisher": "f4ah6o",
 	"author": {
-		"name": "Michael Hutchison",
-		"email": "mhutchie@16right.com"
+		"name": "f12o",
+		"email": "gh@f12o.com"
 	},
 	"description": "View a Git Graph of your repository, and perform Git actions from the graph.",
 	"keywords": [
@@ -18,20 +18,21 @@
 	"categories": [
 		"Other"
 	],
-	"homepage": "https://github.com/mhutchie/vscode-git-graph",
+	"homepage": "https://github.com/f4ah6o/vscode-git-graph-contd",
 	"repository": {
 		"type": "git",
-		"url": "https://github.com/mhutchie/vscode-git-graph.git"
+		"url": "https://github.com/f4ah6o/vscode-git-graph-contd.git"
 	},
 	"bugs": {
-		"url": "https://github.com/mhutchie/vscode-git-graph/issues"
+		"url": "https://github.com/f4ah6o/vscode-git-graph-contd/issues"
 	},
-	"qna": "https://github.com/mhutchie/vscode-git-graph/wiki/Support-Resources",
+	"qna": "https://github.com/f4ah6o/vscode-git-graph-contd/wiki/Support-Resources",
 	"license": "SEE LICENSE IN 'LICENSE'",
 	"icon": "resources/icon.png",
 	"engines": {
-		"vscode": "^1.38.0"
+		"vscode": "^1.106.0"
 	},
+	"packageManager": "pnpm@10.25.0",
 	"extensionKind": [
 		"workspace"
 	],
@@ -410,7 +411,7 @@
 							}
 						}
 					},
-					"markdownDescription": "Customise which context menu actions are visible. For example, if you want to hide the rebase action from the branch context menu, a suitable value for this setting is `{ \"branch\": { \"rebase\": false } }`. For more information of how to configure this setting, view the documentation [here](https://github.com/mhutchie/vscode-git-graph/wiki/Extension-Settings#context-menu-actions-visibility)."
+					"markdownDescription": "Customise which context menu actions are visible. For example, if you want to hide the rebase action from the branch context menu, a suitable value for this setting is `{ \"branch\": { \"rebase\": false } }`. For more information of how to configure this setting, view the documentation [here](https://github.com/f4ah6o/vscode-git-graph-contd/wiki/Extension-Settings#context-menu-actions-visibility)."
 				},
 				"git-graph.customBranchGlobPatterns": {
 					"type": "array",
@@ -480,12 +481,12 @@
 							"templateUrl": {
 								"type": "string",
 								"title": "Template URL",
-								"markdownDescription": "A template URL that can be used to create a Pull Request, after the $1 - $8 variables have been substituted to construct the final URL. For information on how to configure this setting, see the documentation [here](https://github.com/mhutchie/vscode-git-graph/wiki/Configuring-a-custom-Pull-Request-Provider)."
+								"markdownDescription": "A template URL that can be used to create a Pull Request, after the $1 - $8 variables have been substituted to construct the final URL. For information on how to configure this setting, see the documentation [here](https://github.com/f4ah6o/vscode-git-graph-contd/wiki/Configuring-a-custom-Pull-Request-Provider)."
 							}
 						}
 					},
 					"default": [],
-					"markdownDescription": "An array of custom Pull Request providers that can be used in the \"Pull Request Creation\" Integration. For information on how to configure this setting, see the documentation [here](https://github.com/mhutchie/vscode-git-graph/wiki/Configuring-a-custom-Pull-Request-Provider)."
+					"markdownDescription": "An array of custom Pull Request providers that can be used in the \"Pull Request Creation\" Integration. For information on how to configure this setting, see the documentation [here](https://github.com/f4ah6o/vscode-git-graph-contd/wiki/Configuring-a-custom-Pull-Request-Provider)."
 				},
 				"git-graph.date.format": {
 					"type": "string",
@@ -1512,16 +1513,16 @@
 		}
 	},
 	"scripts": {
-		"vscode:prepublish": "npm run compile",
+		"vscode:prepublish": "pnpm compile",
 		"vscode:uninstall": "node ./out/life-cycle/uninstall.js",
 		"clean": "node ./.vscode/clean.js",
-		"compile": "npm run lint && npm run clean && npm run compile-src && npm run compile-web",
+		"compile": "pnpm lint && pnpm clean && pnpm compile-src && pnpm compile-web",
 		"compile-src": "tsc -p ./src && node ./.vscode/package-src.js",
 		"compile-web": "tsc -p ./web && node ./.vscode/package-web.js",
 		"compile-web-debug": "tsc -p ./web && node ./.vscode/package-web.js debug",
 		"lint": "eslint -c .eslintrc.json --max-warnings 0 --ext .ts ./src ./tests ./web",
 		"package": "vsce package",
-		"package-and-install": "npm run package && node ./.vscode/install-package.js",
+		"package-and-install": "pnpm package && node ./.vscode/install-package.js",
 		"test": "vitest run",
 		"test-and-report-coverage": "vitest run --coverage",
 		"test:watch": "vitest"
@@ -1534,10 +1535,10 @@
 	"devDependencies": {
 		"@types/node": "^18.19.0",
 		"@types/vscode": "1.38.0",
-		"@typescript-eslint/eslint-plugin": "4.10.0",
-		"@typescript-eslint/parser": "4.10.0",
-		"@vscode/l10n-dev": "^0.0.35",
+		"@typescript-eslint/eslint-plugin": "4.33.0",
+		"@typescript-eslint/parser": "4.33.0",
 		"@vitest/ui": "^2.1.8",
+		"@vscode/l10n-dev": "^0.0.35",
 		"eslint": "7.15.0",
 		"terser": "5.37.0",
 		"typescript": "5.7.2",

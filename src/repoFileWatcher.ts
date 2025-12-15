@@ -2,7 +2,7 @@ import * as vscode from 'vscode';
 import { Logger } from './logger';
 import { getPathFromUri } from './utils';
 
-const FILE_CHANGE_REGEX = /(^\.git\/(config|index|HEAD|refs\/stash|refs\/heads\/.*|refs\/remotes\/.*|refs\/tags\/.*)$)|(^(?!\.git).*$)|(^\.git[^\/]+$)/;
+const FILE_CHANGE_REGEX = /(^\.git\/(config|index|HEAD|refs\/stash|refs\/heads\/.*|refs\/remotes\/.*|refs\/tags\/.*)$)|(^(?!\.git).*$)|(^\.git[^/]+$)/;
 
 /**
  * Watches a Git repository for file events.
@@ -12,7 +12,7 @@ export class RepoFileWatcher {
 	private readonly repoChangeCallback: () => void;
 	private repo: string | null = null;
 	private fsWatcher: vscode.FileSystemWatcher | null = null;
-	private refreshTimeout: NodeJS.Timer | null = null;
+	private refreshTimeout: NodeJS.Timeout | null = null;
 	private muted: boolean = false;
 	private resumeAt: number = 0;
 

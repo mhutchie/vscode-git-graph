@@ -21,7 +21,7 @@ import { EventEmitter } from '../src/utils/event';
 import { waitForExpect } from './helpers/expectations';
 import { mockRepoState } from './helpers/utils';
 
-	describe('GitGraphView', () => {
+describe('GitGraphView', () => {
 	let onDidChangeConfiguration: EventEmitter<ConfigurationChangeEvent>;
 	let onDidChangeGitExecutable: EventEmitter<utils.GitExecutable>;
 	let onDidChangeRepos: EventEmitter<RepoChangeEvent>;
@@ -38,51 +38,51 @@ import { mockRepoState } from './helpers/utils';
 	let spyOnGetRepos: ReturnType<typeof vi.spyOn>;
 	let spyOnIsGitExecutableUnknown: ReturnType<typeof vi.spyOn>;
 
-		beforeEach(() => {
-			onDidChangeConfiguration = new EventEmitter<ConfigurationChangeEvent>();
-			onDidChangeGitExecutable = new EventEmitter<utils.GitExecutable>();
-			onDidChangeRepos = new EventEmitter<RepoChangeEvent>();
-			onAvatar = new EventEmitter<AvatarEvent>();
+	beforeEach(() => {
+		onDidChangeConfiguration = new EventEmitter<ConfigurationChangeEvent>();
+		onDidChangeGitExecutable = new EventEmitter<utils.GitExecutable>();
+		onDidChangeRepos = new EventEmitter<RepoChangeEvent>();
+		onAvatar = new EventEmitter<AvatarEvent>();
 
-			logger = new Logger();
-			dataSource = new DataSource({ path: '/path/to/git', version: '2.25.0' }, onDidChangeConfiguration.subscribe, onDidChangeGitExecutable.subscribe, logger);
-			extensionState = new ExtensionState(vscode.mocks.extensionContext, onDidChangeGitExecutable.subscribe);
-			avatarManager = new AvatarManager(dataSource, extensionState, logger);
-			repoManager = new RepoManager(dataSource, extensionState, onDidChangeConfiguration.subscribe, logger);
+		logger = new Logger();
+		dataSource = new DataSource({ path: '/path/to/git', version: '2.25.0' }, onDidChangeConfiguration.subscribe, onDidChangeGitExecutable.subscribe, logger);
+		extensionState = new ExtensionState(vscode.mocks.extensionContext, onDidChangeGitExecutable.subscribe);
+		avatarManager = new AvatarManager(dataSource, extensionState, logger);
+		repoManager = new RepoManager(dataSource, extensionState, onDidChangeConfiguration.subscribe, logger);
 
-			spyOnLog = vi.spyOn(logger, 'log');
-			spyOnLogError = vi.spyOn(logger, 'logError');
-			spyOnGetRepos = vi.spyOn(repoManager, 'getRepos');
-			spyOnIsGitExecutableUnknown = vi.spyOn(dataSource, 'isGitExecutableUnknown');
+		spyOnLog = vi.spyOn(logger, 'log');
+		spyOnLogError = vi.spyOn(logger, 'logError');
+		spyOnGetRepos = vi.spyOn(repoManager, 'getRepos');
+		spyOnIsGitExecutableUnknown = vi.spyOn(dataSource, 'isGitExecutableUnknown');
 
-			spyOnGetRepos.mockReturnValue({ '/path/to/repo': mockRepoState() });
-			spyOnIsGitExecutableUnknown.mockReturnValue(false);
-			Object.defineProperty(repoManager, 'onDidChangeRepos', {
-				get: () => onDidChangeRepos.subscribe
-			});
-			Object.defineProperty(avatarManager, 'onAvatar', {
-				get: () => onAvatar.subscribe
-			});
-			vi.spyOn(extensionState, 'getLastActiveRepo').mockReturnValue(null);
-			vi.spyOn(extensionState, 'getGlobalViewState').mockReturnValue({} as GitGraphViewGlobalState);
-			vi.spyOn(extensionState, 'getWorkspaceViewState').mockReturnValue({} as GitGraphViewWorkspaceState);
-			vi.spyOn(extensionState, 'isAvatarStorageAvailable').mockReturnValue(true);
+		spyOnGetRepos.mockReturnValue({ '/path/to/repo': mockRepoState() });
+		spyOnIsGitExecutableUnknown.mockReturnValue(false);
+		Object.defineProperty(repoManager, 'onDidChangeRepos', {
+			get: () => onDidChangeRepos.subscribe
 		});
-
-		afterEach(() => {
-			if (GitGraphView.currentPanel) {
-				GitGraphView.currentPanel.dispose();
-			}
-			repoManager.dispose();
-			avatarManager.dispose();
-			extensionState.dispose();
-			dataSource.dispose();
-			logger.dispose();
-			onAvatar.dispose();
-			onDidChangeRepos.dispose();
-			onDidChangeGitExecutable.dispose();
-			onDidChangeConfiguration.dispose();
+		Object.defineProperty(avatarManager, 'onAvatar', {
+			get: () => onAvatar.subscribe
 		});
+		vi.spyOn(extensionState, 'getLastActiveRepo').mockReturnValue(null);
+		vi.spyOn(extensionState, 'getGlobalViewState').mockReturnValue({} as GitGraphViewGlobalState);
+		vi.spyOn(extensionState, 'getWorkspaceViewState').mockReturnValue({} as GitGraphViewWorkspaceState);
+		vi.spyOn(extensionState, 'isAvatarStorageAvailable').mockReturnValue(true);
+	});
+
+	afterEach(() => {
+		if (GitGraphView.currentPanel) {
+			GitGraphView.currentPanel.dispose();
+		}
+		repoManager.dispose();
+		avatarManager.dispose();
+		extensionState.dispose();
+		dataSource.dispose();
+		logger.dispose();
+		onAvatar.dispose();
+		onDidChangeRepos.dispose();
+		onDidChangeGitExecutable.dispose();
+		onDidChangeConfiguration.dispose();
+	});
 
 	describe('WebviewPanel Construction', () => {
 		it('Should construct a new WebviewPanel', () => {

@@ -1,0 +1,6 @@
+{
+  "Unable to find a Git executable. Either: Set the Visual Studio Code Setting \"git.path\" to the path and filename of an existing Git executable, or install Git and restart Visual Studio Code.": "Unable to find a Git executable. Either: Set the Visual Studio Code Setting \"git.path\" to the path and filename of an existing Git executable, or install Git and restart Visual Studio Code.",
+  "Git Graph is now using {0} (version: {1})": "Git Graph is now using {0} (version: {1})",
+  "The new value of \"git.path\" (\"{0}\") does not contain a string that matches the path and filename of a valid Git executable.": "The new value of \"git.path\" (\"{0}\") does not contain a string that matches the path and filename of a valid Git executable.",
+  "The new value of \"git.path\" (\"{0}\") does not match the path and filename of a valid Git executable.": "The new value of \"git.path\" (\"{0}\") does not match the path and filename of a valid Git executable."
+}

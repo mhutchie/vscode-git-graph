@@ -53,9 +53,9 @@ afterAll(() => {
 
 describe('AvatarManager', () => {
 	let avatarManager: AvatarManager;
-		beforeEach(() => {
-			vi.spyOn(extensionState, 'getAvatarStoragePath').mockReturnValueOnce('/path/to/avatars');
-			vi.spyOn(extensionState, 'getAvatarCache').mockReturnValueOnce({
+	beforeEach(() => {
+		vi.spyOn(extensionState, 'getAvatarStoragePath').mockReturnValueOnce('/path/to/avatars');
+		vi.spyOn(extensionState, 'getAvatarCache').mockReturnValueOnce({
 			'user1@mhutchie.com': {
 				image: '530a7b02594e057f39179d3bd8b849f0.png',
 				timestamp: date.now * 1000,
@@ -71,13 +71,13 @@ describe('AvatarManager', () => {
 				timestamp: date.now * 1000 - 345600001,
 				identicon: true
 			}
-			});
-			avatarManager = new AvatarManager(dataSource, extensionState, logger);
 		});
-		afterEach(() => {
-			vi.useRealTimers();
-			avatarManager.dispose();
-		});
+		avatarManager = new AvatarManager(dataSource, extensionState, logger);
+	});
+	afterEach(() => {
+		vi.useRealTimers();
+		avatarManager.dispose();
+	});
 
 	it('Should construct an AvatarManager, and be disposed', () => {
 		// Assert
@@ -131,14 +131,14 @@ describe('AvatarManager', () => {
 					headers: { 'User-Agent': 'vscode-git-graph' },
 					agent: false,
 					timeout: 15000
-					}, expect.anything());
-					expect(spyOnHttpsGet).toHaveBeenCalledWith({
-						hostname: 'avatar-url',
-						path: '/?size=162',
-						headers: { 'User-Agent': 'vscode-git-graph' },
-						agent: false,
-						timeout: 15000
-					}, expect.anything());
+				}, expect.anything());
+				expect(spyOnHttpsGet).toHaveBeenCalledWith({
+					hostname: 'avatar-url',
+					path: '/?size=162',
+					headers: { 'User-Agent': 'vscode-git-graph' },
+					agent: false,
+					timeout: 15000
+				}, expect.anything());
 				expectFileToHaveBeenWritten('/path/to/avatars/0ca9d3f228e867bd4feb6d62cc2edbfe.png', 'binary-image-data');
 				expectFileToHaveBeenRead('/path/to/avatars/0ca9d3f228e867bd4feb6d62cc2edbfe.png');
 				expect(spyOnSaveAvatar).toHaveBeenCalledWith('user4@mhutchie.com', {
@@ -182,13 +182,13 @@ describe('AvatarManager', () => {
 					agent: false,
 					timeout: 15000
 				}, expect.anything());
-					expect(spyOnHttpsGet).toHaveBeenCalledWith({
-						hostname: 'avatar-url',
-						path: '/?size=162',
-						headers: { 'User-Agent': 'vscode-git-graph' },
-						agent: false,
-						timeout: 15000
-					}, expect.anything());
+				expect(spyOnHttpsGet).toHaveBeenCalledWith({
+					hostname: 'avatar-url',
+					path: '/?size=162',
+					headers: { 'User-Agent': 'vscode-git-graph' },
+					agent: false,
+					timeout: 15000
+				}, expect.anything());
 				expectFileToHaveBeenWritten('/path/to/avatars/0ca9d3f228e867bd4feb6d62cc2edbfe.png', 'binary-image-data');
 				expectFileToHaveBeenRead('/path/to/avatars/0ca9d3f228e867bd4feb6d62cc2edbfe.png');
 				expect(spyOnSaveAvatar).toHaveBeenCalledWith('user4@mhutchie.com', {
@@ -301,13 +301,13 @@ describe('AvatarManager', () => {
 					agent: false,
 					timeout: 15000
 				}, expect.anything());
-					expect(spyOnHttpsGet).toHaveBeenCalledWith({
-						hostname: 'avatar-url',
-						path: '/?size=162',
-						headers: { 'User-Agent': 'vscode-git-graph' },
-						agent: false,
-						timeout: 15000
-					}, expect.anything());
+				expect(spyOnHttpsGet).toHaveBeenCalledWith({
+					hostname: 'avatar-url',
+					path: '/?size=162',
+					headers: { 'User-Agent': 'vscode-git-graph' },
+					agent: false,
+					timeout: 15000
+				}, expect.anything());
 			});
 
 			it('Should requeue the request when the GitHub API cannot find the commit', async () => {

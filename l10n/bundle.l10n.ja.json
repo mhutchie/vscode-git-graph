@@ -1,0 +1,6 @@
+{
+  "Unable to find a Git executable. Either: Set the Visual Studio Code Setting \"git.path\" to the path and filename of an existing Git executable, or install Git and restart Visual Studio Code.": "Git 実行ファイルが見つかりません。次のいずれかを行ってください: Visual Studio Code の設定 \"git.path\" を既存の Git 実行ファイルのパスとファイル名に設定するか、Git をインストールして Visual Studio Code を再起動してください。",
+  "Git Graph is now using {0} (version: {1})": "Git Graph は現在 {0} (バージョン: {1}) を使用しています",
+  "The new value of \"git.path\" (\"{0}\") does not contain a string that matches the path and filename of a valid Git executable.": "\"git.path\" の新しい値 (\"{0}\") には、有効な Git 実行ファイルのパスとファイル名に一致する文字列が含まれていません。",
+  "The new value of \"git.path\" (\"{0}\") does not match the path and filename of a valid Git executable.": "\"git.path\" の新しい値 (\"{0}\") は、有効な Git 実行ファイルのパスとファイル名と一致しません。"
+}

@@ -5,7 +5,6 @@ import { getConfig } from './config';
 import { DataSource } from './dataSource';
 import { DiffDocProvider } from './diffDocProvider';
 import { ExtensionState } from './extensionState';
-import { localize } from './i18n';
 import { onStartUp } from './life-cycle/startup';
 import { Logger } from './logger';
 import { RepoManager } from './repoManager';
@@ -58,12 +57,15 @@ export async function activate(context: vscode.ExtensionContext) {
 
 				getGitExecutableFromPaths(paths).then((gitExecutable) => {
 					gitExecutableEmitter.emit(gitExecutable);
-					const msg = localize('info.gitPathChanged', 'Git Graph is now using {0} (version: {1})', gitExecutable.path, gitExecutable.version);
+					const msg = vscode.l10n.t('Git Graph is now using {0} (version: {1})', gitExecutable.path, gitExecutable.version);
 					showInformationMessage(msg);
 					logger.log(msg);
 					repoManager.searchWorkspaceForRepos();
 				}, () => {
-					const msg = localize('error.invalidGitPath', 'The new value of "git.path" ("{0}") does not {1} the path and filename of a valid Git executable.', paths.join('", "'), paths.length > 1 ? 'contain a string that matches' : 'match');
+					const formattedPaths = paths.join('", "');
+					const msg = paths.length > 1
+						? vscode.l10n.t('The new value of "git.path" ("{0}") does not contain a string that matches the path and filename of a valid Git executable.', formattedPaths)
+						: vscode.l10n.t('The new value of "git.path" ("{0}") does not match the path and filename of a valid Git executable.', formattedPaths);
 					showErrorMessage(msg);
 					logger.logError(msg);
 				});

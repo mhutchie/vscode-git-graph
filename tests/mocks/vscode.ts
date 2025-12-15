@@ -89,6 +89,25 @@ export const env = {
 	openExternal: vi.fn()
 };
 
+function formatL10nMessage(message: string, args: any[]) {
+	return message.replace(/\{(\d+)\}/g, (_match, index) => {
+		const arg = args[Number(index)];
+		return typeof arg === 'undefined' ? _match : String(arg);
+	});
+}
+
+export const l10n = {
+	t: vi.fn((messageOrOptions: any, ...args: any[]) => {
+		if (typeof messageOrOptions === 'string') {
+			return formatL10nMessage(messageOrOptions, args);
+		}
+		if (messageOrOptions && typeof messageOrOptions.message === 'string') {
+			return formatL10nMessage(messageOrOptions.message, messageOrOptions.args ?? []);
+		}
+		return String(messageOrOptions);
+	})
+};
+
 export class EventEmitter<T> implements vscode.EventEmitter<T> {
 	private listeners: ((e: T) => any)[] = [];
 

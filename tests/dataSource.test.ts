@@ -40,7 +40,7 @@ import { EventEmitter } from '../src/utils/event';
 
 import { waitForExpect } from './helpers/expectations';
 
-	const workspaceConfiguration = vscode.mocks.workspaceConfiguration;
+const workspaceConfiguration = vscode.mocks.workspaceConfiguration;
 let onDidChangeConfiguration: EventEmitter<ConfigurationChangeEvent>;
 let onDidChangeGitExecutable: EventEmitter<utils.GitExecutable>;
 let logger: Logger;
@@ -3753,11 +3753,11 @@ describe('DataSource', () => {
 	});
 
 	describe('getCommitFile', () => {
-			it('Should return the file contents', async () => {
-				// Setup
-				mockGitSuccessOnce('File contents.\n');
-				vscode.mockExtensionSettingReturnValue('fileEncoding', 'cp1252');
-				const spyOnDecode = iconv.decode as any;
+		it('Should return the file contents', async () => {
+			// Setup
+			mockGitSuccessOnce('File contents.\n');
+			vscode.mockExtensionSettingReturnValue('fileEncoding', 'cp1252');
+			const spyOnDecode = iconv.decode as any;
 
 			// Run
 			const result = await dataSource.getCommitFile('/path/to/repo', '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b', 'subdirectory/file.txt');
@@ -3775,11 +3775,11 @@ describe('DataSource', () => {
 			expect(spyOnDecode).toBeCalledWith(expect.anything(), 'cp1252');
 		});
 
-			it('Should return the file contents (falling back to utf8 if the encoding is unknown)', async () => {
-				// Setup
-				mockGitSuccessOnce('File contents.\n');
-				vscode.mockExtensionSettingReturnValue('fileEncoding', 'xyz');
-				const spyOnDecode = iconv.decode as any;
+		it('Should return the file contents (falling back to utf8 if the encoding is unknown)', async () => {
+			// Setup
+			mockGitSuccessOnce('File contents.\n');
+			vscode.mockExtensionSettingReturnValue('fileEncoding', 'xyz');
+			const spyOnDecode = iconv.decode as any;
 
 			// Run
 			const result = await dataSource.getCommitFile('/path/to/repo', '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b', 'subdirectory/file.txt');
@@ -4225,10 +4225,10 @@ describe('DataSource', () => {
 			Object.defineProperty(process, 'platform', { value: platform });
 		});
 
-			it('Should return no submodules if no .gitmodules file exists', async () => {
-				// Setup
-				const spyOnReadFile = fs.readFile as any;
-				spyOnReadFile.mockImplementationOnce((...args: any[]) => (args as [fs.PathLike, any, (err: NodeJS.ErrnoException | null, data: Buffer) => void])[2](new Error(), Buffer.alloc(0)));
+		it('Should return no submodules if no .gitmodules file exists', async () => {
+			// Setup
+			const spyOnReadFile = fs.readFile as any;
+			spyOnReadFile.mockImplementationOnce((...args: any[]) => (args as [fs.PathLike, any, (err: NodeJS.ErrnoException | null, data: Buffer) => void])[2](new Error(), Buffer.alloc(0)));
 
 			// Run
 			const result = await dataSource.getSubmodules('/path/to/repo');
@@ -4240,11 +4240,11 @@ describe('DataSource', () => {
 			expect(options).toStrictEqual({ encoding: 'utf8' });
 		});
 
-			it('Should return the submodules when a .gitmodules file exists', async () => {
-				// Setup
-				const spyOnReadFile = fs.readFile as any;
-				spyOnReadFile.mockImplementationOnce((...args: any[]) => (args as [fs.PathLike, any, (err: NodeJS.ErrnoException | null, data: string) => void])[2](null,
-					'[submodule "folder/vscode-git-graph-1"]\n' +
+		it('Should return the submodules when a .gitmodules file exists', async () => {
+			// Setup
+			const spyOnReadFile = fs.readFile as any;
+			spyOnReadFile.mockImplementationOnce((...args: any[]) => (args as [fs.PathLike, any, (err: NodeJS.ErrnoException | null, data: string) => void])[2](null,
+				'[submodule "folder/vscode-git-graph-1"]\n' +
 					'	path = folder/vscode-git-graph-1\n' +
 					'	url = https://github.com/mhutchie/vscode-git-graph\n' +
 				'[submodule "folder/vscode-git-graph-2"]\n' +
@@ -5925,75 +5925,75 @@ describe('DataSource', () => {
 			expect(result).toBe('error message');
 		});
 
-			it('Should launch the interactive rebase of the current branch on a branch in a terminal', async () => {
-				// Setup
-				vi.useFakeTimers();
-				const spyOnSetTimeout = vi.spyOn(globalThis, 'setTimeout');
-				const spyOnOpenGitTerminal = vi.spyOn(utils, 'openGitTerminal');
-				spyOnOpenGitTerminal.mockReturnValueOnce();
-				vscode.mockExtensionSettingReturnValue('repository.sign.commits', false);
+		it('Should launch the interactive rebase of the current branch on a branch in a terminal', async () => {
+			// Setup
+			vi.useFakeTimers();
+			const spyOnSetTimeout = vi.spyOn(globalThis, 'setTimeout');
+			const spyOnOpenGitTerminal = vi.spyOn(utils, 'openGitTerminal');
+			spyOnOpenGitTerminal.mockReturnValueOnce();
+			vscode.mockExtensionSettingReturnValue('repository.sign.commits', false);
 
 			// Run
-				const resultPromise = dataSource.rebase('/path/to/repo', 'develop', RebaseActionOn.Branch, false, true);
+			const resultPromise = dataSource.rebase('/path/to/repo', 'develop', RebaseActionOn.Branch, false, true);
 
-				// Assert
-				expect(spyOnSetTimeout).toHaveBeenCalledWith(expect.anything(), 1000);
+			// Assert
+			expect(spyOnSetTimeout).toHaveBeenCalledWith(expect.anything(), 1000);
 
-				// Run
-				vi.runOnlyPendingTimers();
-				spyOnSetTimeout.mockRestore();
-				vi.useRealTimers();
-				const result = await resultPromise;
+			// Run
+			vi.runOnlyPendingTimers();
+			spyOnSetTimeout.mockRestore();
+			vi.useRealTimers();
+			const result = await resultPromise;
 
 			// Assert
 			expect(result).toBe(null);
 			expect(spyOnOpenGitTerminal).toBeCalledWith('/path/to/repo', '/path/to/git', 'rebase --interactive develop', 'Rebase on "develop"');
 		});
 
-			it('Should launch the interactive rebase of the current branch on a commit in a terminal', async () => {
-				// Setup
-				vi.useFakeTimers();
-				const spyOnSetTimeout = vi.spyOn(globalThis, 'setTimeout');
-				const spyOnOpenGitTerminal = vi.spyOn(utils, 'openGitTerminal');
-				spyOnOpenGitTerminal.mockReturnValueOnce();
-				vscode.mockExtensionSettingReturnValue('repository.sign.commits', false);
+		it('Should launch the interactive rebase of the current branch on a commit in a terminal', async () => {
+			// Setup
+			vi.useFakeTimers();
+			const spyOnSetTimeout = vi.spyOn(globalThis, 'setTimeout');
+			const spyOnOpenGitTerminal = vi.spyOn(utils, 'openGitTerminal');
+			spyOnOpenGitTerminal.mockReturnValueOnce();
+			vscode.mockExtensionSettingReturnValue('repository.sign.commits', false);
 
 			// Run
-				const resultPromise = dataSource.rebase('/path/to/repo', '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b', RebaseActionOn.Commit, false, true);
+			const resultPromise = dataSource.rebase('/path/to/repo', '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b', RebaseActionOn.Commit, false, true);
 
-				// Assert
-				expect(spyOnSetTimeout).toHaveBeenCalledWith(expect.anything(), 1000);
+			// Assert
+			expect(spyOnSetTimeout).toHaveBeenCalledWith(expect.anything(), 1000);
 
-				// Run
-				vi.runOnlyPendingTimers();
-				spyOnSetTimeout.mockRestore();
-				vi.useRealTimers();
-				const result = await resultPromise;
+			// Run
+			vi.runOnlyPendingTimers();
+			spyOnSetTimeout.mockRestore();
+			vi.useRealTimers();
+			const result = await resultPromise;
 
 			// Assert
 			expect(result).toBe(null);
 			expect(spyOnOpenGitTerminal).toBeCalledWith('/path/to/repo', '/path/to/git', 'rebase --interactive 1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b', 'Rebase on "1a2b3c4d"');
 		});
 
-			it('Should launch the interactive rebase of the current branch on a branch in a terminal (signing the new commits)', async () => {
-				// Setup
-				vi.useFakeTimers();
-				const spyOnSetTimeout = vi.spyOn(globalThis, 'setTimeout');
-				const spyOnOpenGitTerminal = vi.spyOn(utils, 'openGitTerminal');
-				spyOnOpenGitTerminal.mockReturnValueOnce();
-				vscode.mockExtensionSettingReturnValue('repository.sign.commits', true);
+		it('Should launch the interactive rebase of the current branch on a branch in a terminal (signing the new commits)', async () => {
+			// Setup
+			vi.useFakeTimers();
+			const spyOnSetTimeout = vi.spyOn(globalThis, 'setTimeout');
+			const spyOnOpenGitTerminal = vi.spyOn(utils, 'openGitTerminal');
+			spyOnOpenGitTerminal.mockReturnValueOnce();
+			vscode.mockExtensionSettingReturnValue('repository.sign.commits', true);
 
 			// Run
-				const resultPromise = dataSource.rebase('/path/to/repo', 'develop', RebaseActionOn.Branch, false, true);
+			const resultPromise = dataSource.rebase('/path/to/repo', 'develop', RebaseActionOn.Branch, false, true);
 
-				// Assert
-				expect(spyOnSetTimeout).toHaveBeenCalledWith(expect.anything(), 1000);
+			// Assert
+			expect(spyOnSetTimeout).toHaveBeenCalledWith(expect.anything(), 1000);
 
-				// Run
-				vi.runOnlyPendingTimers();
-				spyOnSetTimeout.mockRestore();
-				vi.useRealTimers();
-				const result = await resultPromise;
+			// Run
+			vi.runOnlyPendingTimers();
+			spyOnSetTimeout.mockRestore();
+			vi.useRealTimers();
+			const result = await resultPromise;
 
 			// Assert
 			expect(result).toBe(null);
@@ -6655,23 +6655,23 @@ describe('DataSource', () => {
 	});
 
 	describe('openExternalDirDiff', () => {
-			it('Should launch a gui directory diff (for one commit)', async () => {
-				// Setup
-				vi.useFakeTimers();
-				const spyOnSetTimeout = vi.spyOn(globalThis, 'setTimeout');
-				mockGitSuccessOnce();
+		it('Should launch a gui directory diff (for one commit)', async () => {
+			// Setup
+			vi.useFakeTimers();
+			const spyOnSetTimeout = vi.spyOn(globalThis, 'setTimeout');
+			mockGitSuccessOnce();
 
 			// Run
-				const resultPromise = dataSource.openExternalDirDiff('/path/to/repo', '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b', '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b', true);
+			const resultPromise = dataSource.openExternalDirDiff('/path/to/repo', '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b', '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b', true);
 
-				// Assert
-				expect(spyOnSetTimeout).toHaveBeenCalledWith(expect.anything(), 1500);
+			// Assert
+			expect(spyOnSetTimeout).toHaveBeenCalledWith(expect.anything(), 1500);
 
-				// Run
-				vi.runOnlyPendingTimers();
-				spyOnSetTimeout.mockRestore();
-				vi.useRealTimers();
-				const result = await resultPromise;
+			// Run
+			vi.runOnlyPendingTimers();
+			spyOnSetTimeout.mockRestore();
+			vi.useRealTimers();
+			const result = await resultPromise;
 
 			// Assert
 			expect(result).toBe(null);
@@ -6680,23 +6680,23 @@ describe('DataSource', () => {
 			await waitForExpect(() => expect(spyOnLog).toHaveBeenCalledWith('External diff tool has exited (1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b^..1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b)'));
 		});
 
-			it('Should launch a gui directory diff (between two commits)', async () => {
-				// Setup
-				vi.useFakeTimers();
-				const spyOnSetTimeout = vi.spyOn(globalThis, 'setTimeout');
-				mockGitSuccessOnce();
+		it('Should launch a gui directory diff (between two commits)', async () => {
+			// Setup
+			vi.useFakeTimers();
+			const spyOnSetTimeout = vi.spyOn(globalThis, 'setTimeout');
+			mockGitSuccessOnce();
 
 			// Run
-				const resultPromise = dataSource.openExternalDirDiff('/path/to/repo', '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b', '2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c', true);
+			const resultPromise = dataSource.openExternalDirDiff('/path/to/repo', '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b', '2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c', true);
 
-				// Assert
-				expect(spyOnSetTimeout).toHaveBeenCalledWith(expect.anything(), 1500);
+			// Assert
+			expect(spyOnSetTimeout).toHaveBeenCalledWith(expect.anything(), 1500);
 
-				// Run
-				vi.runOnlyPendingTimers();
-				spyOnSetTimeout.mockRestore();
-				vi.useRealTimers();
-				const result = await resultPromise;
+			// Run
+			vi.runOnlyPendingTimers();
+			spyOnSetTimeout.mockRestore();
+			vi.useRealTimers();
+			const result = await resultPromise;
 
 			// Assert
 			expect(result).toBe(null);
@@ -6705,23 +6705,23 @@ describe('DataSource', () => {
 			await waitForExpect(() => expect(spyOnLog).toHaveBeenCalledWith('External diff tool has exited (1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b..2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c)'));
 		});
 
-			it('Should launch a gui directory diff (for uncommitted changes)', async () => {
-				// Setup
-				vi.useFakeTimers();
-				const spyOnSetTimeout = vi.spyOn(globalThis, 'setTimeout');
-				mockGitSuccessOnce();
+		it('Should launch a gui directory diff (for uncommitted changes)', async () => {
+			// Setup
+			vi.useFakeTimers();
+			const spyOnSetTimeout = vi.spyOn(globalThis, 'setTimeout');
+			mockGitSuccessOnce();
 
 			// Run
-				const resultPromise = dataSource.openExternalDirDiff('/path/to/repo', utils.UNCOMMITTED, utils.UNCOMMITTED, true);
+			const resultPromise = dataSource.openExternalDirDiff('/path/to/repo', utils.UNCOMMITTED, utils.UNCOMMITTED, true);
 
-				// Assert
-				expect(spyOnSetTimeout).toHaveBeenCalledWith(expect.anything(), 1500);
+			// Assert
+			expect(spyOnSetTimeout).toHaveBeenCalledWith(expect.anything(), 1500);
 
-				// Run
-				vi.runOnlyPendingTimers();
-				spyOnSetTimeout.mockRestore();
-				vi.useRealTimers();
-				const result = await resultPromise;
+			// Run
+			vi.runOnlyPendingTimers();
+			spyOnSetTimeout.mockRestore();
+			vi.useRealTimers();
+			const result = await resultPromise;
 
 			// Assert
 			expect(result).toBe(null);
@@ -6730,23 +6730,23 @@ describe('DataSource', () => {
 			await waitForExpect(() => expect(spyOnLog).toHaveBeenCalledWith('External diff tool has exited (HEAD)'));
 		});
 
-			it('Should launch a gui directory diff (between a commit and the uncommitted changes)', async () => {
-				// Setup
-				vi.useFakeTimers();
-				const spyOnSetTimeout = vi.spyOn(globalThis, 'setTimeout');
-				mockGitSuccessOnce();
+		it('Should launch a gui directory diff (between a commit and the uncommitted changes)', async () => {
+			// Setup
+			vi.useFakeTimers();
+			const spyOnSetTimeout = vi.spyOn(globalThis, 'setTimeout');
+			mockGitSuccessOnce();
 
 			// Run
-				const resultPromise = dataSource.openExternalDirDiff('/path/to/repo', '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b', utils.UNCOMMITTED, true);
+			const resultPromise = dataSource.openExternalDirDiff('/path/to/repo', '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b', utils.UNCOMMITTED, true);
 
-				// Assert
-				expect(spyOnSetTimeout).toHaveBeenCalledWith(expect.anything(), 1500);
+			// Assert
+			expect(spyOnSetTimeout).toHaveBeenCalledWith(expect.anything(), 1500);
 
-				// Run
-				vi.runOnlyPendingTimers();
-				spyOnSetTimeout.mockRestore();
-				vi.useRealTimers();
-				const result = await resultPromise;
+			// Run
+			vi.runOnlyPendingTimers();
+			spyOnSetTimeout.mockRestore();
+			vi.useRealTimers();
+			const result = await resultPromise;
 
 			// Assert
 			expect(result).toBe(null);
@@ -6755,24 +6755,24 @@ describe('DataSource', () => {
 			await waitForExpect(() => expect(spyOnLog).toHaveBeenCalledWith('External diff tool has exited (1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b)'));
 		});
 
-			it('Should launch a directory diff in a terminal (between two commits)', async () => {
-				// Setup
-				vi.useFakeTimers();
-				const spyOnSetTimeout = vi.spyOn(globalThis, 'setTimeout');
-				const spyOnOpenGitTerminal = vi.spyOn(utils, 'openGitTerminal');
-				spyOnOpenGitTerminal.mockReturnValueOnce();
+		it('Should launch a directory diff in a terminal (between two commits)', async () => {
+			// Setup
+			vi.useFakeTimers();
+			const spyOnSetTimeout = vi.spyOn(globalThis, 'setTimeout');
+			const spyOnOpenGitTerminal = vi.spyOn(utils, 'openGitTerminal');
+			spyOnOpenGitTerminal.mockReturnValueOnce();
 
 			// Run
-				const resultPromise = dataSource.openExternalDirDiff('/path/to/repo', '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b', '2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c', false);
+			const resultPromise = dataSource.openExternalDirDiff('/path/to/repo', '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b', '2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c', false);
 
-				// Assert
-				expect(spyOnSetTimeout).toHaveBeenCalledWith(expect.anything(), 1500);
+			// Assert
+			expect(spyOnSetTimeout).toHaveBeenCalledWith(expect.anything(), 1500);
 
-				// Run
-				vi.runOnlyPendingTimers();
-				spyOnSetTimeout.mockRestore();
-				vi.useRealTimers();
-				const result = await resultPromise;
+			// Run
+			vi.runOnlyPendingTimers();
+			spyOnSetTimeout.mockRestore();
+			vi.useRealTimers();
+			const result = await resultPromise;
 
 			// Assert
 			expect(result).toBe(null);
@@ -6791,24 +6791,24 @@ describe('DataSource', () => {
 			expect(result).toBe('Unable to find a Git executable. Either: Set the Visual Studio Code Setting "git.path" to the path and filename of an existing Git executable, or install Git and restart Visual Studio Code.');
 		});
 
-			it('Should display the error message when the diff tool doesn\'t exit successfully', async () => {
-				// Setup
-				vi.useFakeTimers();
-				const spyOnSetTimeout = vi.spyOn(globalThis, 'setTimeout');
-				mockGitThrowingErrorOnce('line1\nline2\nline3');
-				vscode.window.showErrorMessage.mockResolvedValueOnce(null);
+		it('Should display the error message when the diff tool doesn\'t exit successfully', async () => {
+			// Setup
+			vi.useFakeTimers();
+			const spyOnSetTimeout = vi.spyOn(globalThis, 'setTimeout');
+			mockGitThrowingErrorOnce('line1\nline2\nline3');
+			vscode.window.showErrorMessage.mockResolvedValueOnce(null);
 
 			// Run
-				const resultPromise = dataSource.openExternalDirDiff('/path/to/repo', '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b', utils.UNCOMMITTED, true);
+			const resultPromise = dataSource.openExternalDirDiff('/path/to/repo', '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b', utils.UNCOMMITTED, true);
 
-				// Assert
-				expect(spyOnSetTimeout).toHaveBeenCalledWith(expect.anything(), 1500);
+			// Assert
+			expect(spyOnSetTimeout).toHaveBeenCalledWith(expect.anything(), 1500);
 
-				// Run
-				vi.runOnlyPendingTimers();
-				spyOnSetTimeout.mockRestore();
-				vi.useRealTimers();
-				const result = await resultPromise;
+			// Run
+			vi.runOnlyPendingTimers();
+			spyOnSetTimeout.mockRestore();
+			vi.useRealTimers();
+			const result = await resultPromise;
 
 			// Assert
 			expect(result).toBe(null);

@@ -3,8 +3,19 @@ import { BufferedQueue } from '../src/utils/bufferedQueue';
 import { waitForExpect } from './helpers/expectations';
 
 describe('BufferedQueue', () => {
+	let spyOnSetTimeout: ReturnType<typeof vi.spyOn>;
+	let spyOnClearTimeout: ReturnType<typeof vi.spyOn>;
+
 	beforeEach(() => {
 		vi.useFakeTimers();
+		spyOnSetTimeout = vi.spyOn(global, 'setTimeout');
+		spyOnClearTimeout = vi.spyOn(global, 'clearTimeout');
+	});
+
+	afterEach(() => {
+		vi.useRealTimers();
+		spyOnSetTimeout.mockRestore();
+		spyOnClearTimeout.mockRestore();
 	});
 
 	it('Should add items to the queue, and then process them once the buffer has expired', async () => {
@@ -20,14 +31,13 @@ describe('BufferedQueue', () => {
 		// Assert
 		expect(queue['queue']).toStrictEqual(['a', 'b', 'c']);
 		expect(queue['processing']).toBe(false);
-		expect(clearTimeout).toHaveBeenCalledTimes(2);
+		expect(spyOnClearTimeout).toHaveBeenCalledTimes(2);
 
-		// Run
-		vi.runOnlyPendingTimers();
-		vi.useRealTimers();
+		// Run - advance timers and process promises
+		await vi.runAllTimersAsync();
 
 		// Assert
-		await waitForExpect(() => expect(queue['processing']).toBe(false));
+		expect(queue['processing']).toBe(false);
 		expect(onItem).toHaveBeenCalledTimes(3);
 		expect(onItem).toHaveBeenCalledWith('a');
 		expect(onItem).toHaveBeenCalledWith('b');
@@ -55,12 +65,11 @@ describe('BufferedQueue', () => {
 		expect(queue['queue']).toStrictEqual(['b', 'c', 'a']);
 		expect(queue['processing']).toBe(false);
 
-		// Run
-		vi.runOnlyPendingTimers();
-		vi.useRealTimers();
+		// Run - advance timers and process promises
+		await vi.runAllTimersAsync();
 
 		// Assert
-		await waitForExpect(() => expect(queue['processing']).toBe(false));
+		expect(queue['processing']).toBe(false);
 		expect(onItem).toHaveBeenCalledTimes(3);
 		expect(onItem).toHaveBeenCalledWith('b');
 		expect(onItem).toHaveBeenCalledWith('c');
@@ -82,12 +91,11 @@ describe('BufferedQueue', () => {
 		expect(queue['queue']).toStrictEqual(['a', 'b', 'c']);
 		expect(queue['processing']).toBe(false);
 
-		// Run
-		vi.runOnlyPendingTimers();
-		vi.useRealTimers();
+		// Run - advance timers and process promises
+		await vi.runAllTimersAsync();
 
 		// Assert
-		await waitForExpect(() => expect(queue['processing']).toBe(false));
+		expect(queue['processing']).toBe(false);
 		expect(onItem).toHaveBeenCalledTimes(3);
 		expect(onItem).toHaveBeenCalledWith('a');
 		expect(onItem).toHaveBeenCalledWith('b');
@@ -144,14 +152,13 @@ describe('BufferedQueue', () => {
 			queue.enqueue('a');
 
 			// Assert
-			expect(setTimeout).toHaveBeenCalledWith(expect.anything(), 1000);
+			expect(spyOnSetTimeout).toHaveBeenCalledWith(expect.anything(), 1000);
 
-			// Run
-			vi.runOnlyPendingTimers();
-			vi.useRealTimers();
+			// Run - advance timers and process promises
+			await vi.runAllTimersAsync();
 
 			// Assert
-			await waitForExpect(() => expect(queue['processing']).toBe(false));
+			expect(queue['processing']).toBe(false);
 			expect(onItem).toHaveBeenCalledTimes(1);
 			expect(onItem).toHaveBeenCalledWith('a');
 			expect(onChanges).toHaveBeenCalledTimes(1);
@@ -166,14 +173,13 @@ describe('BufferedQueue', () => {
 			queue.enqueue('a');
 
 			// Assert
-			expect(setTimeout).toHaveBeenCalledWith(expect.anything(), 128);
+			expect(spyOnSetTimeout).toHaveBeenCalledWith(expect.anything(), 128);
 
-			// Run
-			vi.runOnlyPendingTimers();
-			vi.useRealTimers();
+			// Run - advance timers and process promises
+			await vi.runAllTimersAsync();
 
 			// Assert
-			await waitForExpect(() => expect(queue['processing']).toBe(false));
+			expect(queue['processing']).toBe(false);
 			expect(onItem).toHaveBeenCalledTimes(1);
 			expect(onItem).toHaveBeenCalledWith('a');
 			expect(onChanges).toHaveBeenCalledTimes(1);

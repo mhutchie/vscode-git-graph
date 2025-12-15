@@ -868,46 +868,49 @@ describe('ExtensionState', () => {
 	});
 
 	describe('clearAvatarCache', () => {
-		let spyOnReaddir: ReturnType<typeof vi.spyOn>, spyOnUnlink: ReturnType<typeof vi.spyOn>;
-		beforeAll(() => {
-			spyOnReaddir = vi.spyOn(fs, 'readdir');
-			spyOnUnlink = vi.spyOn(fs, 'unlink');
+		beforeEach(() => {
+			vi.mocked(fs.readdir).mockClear();
+			vi.mocked(fs.unlink).mockClear();
 		});
 
 		it('Should clear all avatars from the cache and delete all avatars that are currently stored on the file system', async () => {
 			// Setup
 			extensionContext.globalState.update.mockResolvedValueOnce(null);
-			spyOnReaddir.mockImplementationOnce((_, callback) => callback(null, ['file1.jpg', 'file2.jpg']));
-			spyOnUnlink.mockImplementationOnce((_, callback) => callback(null));
-			spyOnUnlink.mockImplementationOnce((_, callback) => callback(null));
+			vi.mocked(fs.readdir).mockImplementationOnce((_, callback) => callback(null, ['file1.jpg', 'file2.jpg']));
+			vi.mocked(fs.unlink).mockImplementationOnce((_, callback) => callback(null));
+			vi.mocked(fs.unlink).mockImplementationOnce((_, callback) => callback(null));
 
 			// Run
 			const result = await extensionState.clearAvatarCache();
+			// Allow async callbacks to complete
+			await new Promise(resolve => setTimeout(resolve, 0));
 
 			// Assert
 			expect(result).toBeNull();
 			expect(extensionContext.globalState.update).toHaveBeenCalledWith('avatarCache', {});
-			expect(spyOnReaddir).toHaveBeenCalledTimes(1);
-			expect(spyOnReaddir).toHaveBeenNthCalledWith(1, '/path/to/globalStorage/avatars', expect.anything());
-			expect(spyOnUnlink).toHaveBeenCalledTimes(2);
-			expect(spyOnUnlink).toHaveBeenNthCalledWith(1, '/path/to/globalStorage/avatars/file1.jpg', expect.anything());
-			expect(spyOnUnlink).toHaveBeenNthCalledWith(2, '/path/to/globalStorage/avatars/file2.jpg', expect.anything());
+			expect(vi.mocked(fs.readdir)).toHaveBeenCalledTimes(1);
+			expect(vi.mocked(fs.readdir)).toHaveBeenNthCalledWith(1, '/path/to/globalStorage/avatars', expect.anything());
+			expect(vi.mocked(fs.unlink)).toHaveBeenCalledTimes(2);
+			expect(vi.mocked(fs.unlink)).toHaveBeenNthCalledWith(1, '/path/to/globalStorage/avatars/file1.jpg', expect.anything());
+			expect(vi.mocked(fs.unlink)).toHaveBeenNthCalledWith(2, '/path/to/globalStorage/avatars/file2.jpg', expect.anything());
 		});
 
 		it('Should skip deleting avatars on the file system if they could not be listed from the file system', async () => {
 			// Setup
 			extensionContext.globalState.update.mockResolvedValueOnce(null);
-			spyOnReaddir.mockImplementationOnce((_, callback) => callback(new Error(), ['file1.jpg', 'file2.jpg']));
+			vi.mocked(fs.readdir).mockImplementationOnce((_, callback) => callback(new Error(), ['file1.jpg', 'file2.jpg']));
 
 			// Run
 			const result = await extensionState.clearAvatarCache();
+			// Allow async callbacks to complete
+			await new Promise(resolve => setTimeout(resolve, 0));
 
 			// Assert
 			expect(result).toBeNull();
 			expect(extensionContext.globalState.update).toHaveBeenCalledWith('avatarCache', {});
-			expect(spyOnReaddir).toHaveBeenCalledTimes(1);
-			expect(spyOnReaddir).toHaveBeenNthCalledWith(1, '/path/to/globalStorage/avatars', expect.anything());
-			expect(spyOnUnlink).toHaveBeenCalledTimes(0);
+			expect(vi.mocked(fs.readdir)).toHaveBeenCalledTimes(1);
+			expect(vi.mocked(fs.readdir)).toHaveBeenNthCalledWith(1, '/path/to/globalStorage/avatars', expect.anything());
+			expect(vi.mocked(fs.unlink)).toHaveBeenCalledTimes(0);
 		});
 
 		it('Shouldn\'t delete avatars on the file system if globalState.update rejects, and return the error message', async () => {
@@ -920,7 +923,7 @@ describe('ExtensionState', () => {
 			// Assert
 			expect(result).toBe('Visual Studio Code was unable to save the Git Graph Global State Memento.');
 			expect(extensionContext.globalState.update).toHaveBeenCalledWith('avatarCache', {});
-			expect(spyOnReaddir).not.toHaveBeenCalled();
+			expect(vi.mocked(fs.readdir)).not.toHaveBeenCalled();
 		});
 	});
 

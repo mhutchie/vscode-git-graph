@@ -1,18 +1,18 @@
 import * as date from './mocks/date';
 import * as vscode from './mocks/vscode';
-jest.mock('vscode', () => vscode, { virtual: true });
-jest.mock('../src/logger');
+vi.mock('vscode', () => vscode, { virtual: true });
+vi.mock('../src/logger');
 
 import { Logger } from '../src/logger';
 import { RepoFileWatcher } from '../src/repoFileWatcher';
 
 let logger: Logger;
-let spyOnLog: jest.SpyInstance;
+let spyOnLog: ReturnType<typeof vi.spyOn>;
 
 beforeAll(() => {
 	logger = new Logger();
-	spyOnLog = jest.spyOn(logger, 'log');
-	jest.useFakeTimers();
+	spyOnLog = vi.spyOn(logger, 'log');
+	vi.useFakeTimers();
 });
 
 afterAll(() => {
@@ -21,24 +21,24 @@ afterAll(() => {
 
 describe('RepoFileWatcher', () => {
 	let repoFileWatcher: RepoFileWatcher;
-	let callback: jest.Mock;
+	let callback: MockInstance;
 	beforeEach(() => {
-		callback = jest.fn();
+		callback = vi.fn();
 		repoFileWatcher = new RepoFileWatcher(logger, callback);
 	});
 
 	it('Should start and receive file events', () => {
 		// Setup
 		repoFileWatcher.start('/path/to/repo');
-		const onDidCreate = (<jest.Mock<any, any>>repoFileWatcher['fsWatcher']!.onDidCreate).mock.calls[0][0];
-		const onDidChange = (<jest.Mock<any, any>>repoFileWatcher['fsWatcher']!.onDidChange).mock.calls[0][0];
-		const onDidDelete = (<jest.Mock<any, any>>repoFileWatcher['fsWatcher']!.onDidDelete).mock.calls[0][0];
+		const onDidCreate = (<MockInstance<any, any>>repoFileWatcher['fsWatcher']!.onDidCreate).mock.calls[0][0];
+		const onDidChange = (<MockInstance<any, any>>repoFileWatcher['fsWatcher']!.onDidChange).mock.calls[0][0];
+		const onDidDelete = (<MockInstance<any, any>>repoFileWatcher['fsWatcher']!.onDidDelete).mock.calls[0][0];
 
 		// Run
 		onDidCreate(vscode.Uri.file('/path/to/repo/file'));
 		onDidChange(vscode.Uri.file('/path/to/repo/file'));
 		onDidDelete(vscode.Uri.file('/path/to/repo/file'));
-		jest.runOnlyPendingTimers();
+		vi.runOnlyPendingTimers();
 
 		// Assert
 		expect(vscode.workspace.createFileSystemWatcher).toHaveBeenCalledWith('/path/to/repo/**');
@@ -49,15 +49,15 @@ describe('RepoFileWatcher', () => {
 		// Setup
 		repoFileWatcher.start('/path/to/repo1');
 		const watcher = repoFileWatcher['fsWatcher']!;
-		const onDidCreate = (<jest.Mock<any, any>>watcher.onDidCreate).mock.calls[0][0];
+		const onDidCreate = (<MockInstance<any, any>>watcher.onDidCreate).mock.calls[0][0];
 
 		// Run
 		onDidCreate(vscode.Uri.file('/path/to/repo1/file'));
 		repoFileWatcher.start('/path/to/repo2');
-		jest.runOnlyPendingTimers();
+		vi.runOnlyPendingTimers();
 
 		// Assert
-		expect(<jest.Mock<any, any>>watcher.dispose).toHaveBeenCalledTimes(1);
+		expect(<MockInstance<any, any>>watcher.dispose).toHaveBeenCalledTimes(1);
 		expect(callback).toHaveBeenCalledTimes(0);
 	});
 
@@ -72,12 +72,12 @@ describe('RepoFileWatcher', () => {
 	it('Should ignore file system events while muted', () => {
 		// Setup
 		repoFileWatcher.start('/path/to/repo');
-		const onDidCreate = (<jest.Mock<any, any>>repoFileWatcher['fsWatcher']!.onDidCreate).mock.calls[0][0];
+		const onDidCreate = (<MockInstance<any, any>>repoFileWatcher['fsWatcher']!.onDidCreate).mock.calls[0][0];
 
 		// Run
 		repoFileWatcher.mute();
 		onDidCreate(vscode.Uri.file('/path/to/repo/file'));
-		jest.runOnlyPendingTimers();
+		vi.runOnlyPendingTimers();
 
 		// Assert
 		expect(callback).toHaveBeenCalledTimes(0);
@@ -87,8 +87,8 @@ describe('RepoFileWatcher', () => {
 		// Setup
 		date.setCurrentTime(1587559258);
 		repoFileWatcher.start('/path/to/repo');
-		const onDidCreate = (<jest.Mock<any, any>>repoFileWatcher['fsWatcher']!.onDidCreate).mock.calls[0][0];
-		const onDidChange = (<jest.Mock<any, any>>repoFileWatcher['fsWatcher']!.onDidChange).mock.calls[0][0];
+		const onDidCreate = (<MockInstance<any, any>>repoFileWatcher['fsWatcher']!.onDidCreate).mock.calls[0][0];
+		const onDidChange = (<MockInstance<any, any>>repoFileWatcher['fsWatcher']!.onDidChange).mock.calls[0][0];
 
 		// Run
 		repoFileWatcher.mute();
@@ -96,7 +96,7 @@ describe('RepoFileWatcher', () => {
 		onDidCreate(vscode.Uri.file('/path/to/repo/file'));
 		date.setCurrentTime(1587559260);
 		onDidChange(vscode.Uri.file('/path/to/repo/file'));
-		jest.runOnlyPendingTimers();
+		vi.runOnlyPendingTimers();
 
 		// Assert
 		expect(callback).toHaveBeenCalledTimes(1);
@@ -105,11 +105,11 @@ describe('RepoFileWatcher', () => {
 	it('Should ignore file system events on files ignored within .git directory', () => {
 		// Setup
 		repoFileWatcher.start('/path/to/repo');
-		const onDidCreate = (<jest.Mock<any, any>>repoFileWatcher['fsWatcher']!.onDidCreate).mock.calls[0][0];
+		const onDidCreate = (<MockInstance<any, any>>repoFileWatcher['fsWatcher']!.onDidCreate).mock.calls[0][0];
 
 		// Run
 		onDidCreate(vscode.Uri.file('/path/to/repo/.git/config-x'));
-		jest.runOnlyPendingTimers();
+		vi.runOnlyPendingTimers();
 
 		// Assert
 		expect(callback).toHaveBeenCalledTimes(0);

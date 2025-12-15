@@ -14,7 +14,7 @@
 		"strict": true,
 		"target": "es6",
 		"types": [
-			"jest",
+			"vitest/globals",
 			"node",
 			"vscode",
 			"../src/utils/@types/node"

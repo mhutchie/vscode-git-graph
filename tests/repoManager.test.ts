@@ -1,11 +1,11 @@
 import './mocks/date';
 import * as vscode from './mocks/vscode';
-jest.mock('vscode', () => vscode, { virtual: true });
-jest.mock('fs');
-jest.mock('../src/dataSource');
-jest.mock('../src/extensionState');
-jest.mock('../src/logger');
-jest.mock('../src/utils/bufferedQueue');
+vi.mock('vscode', () => vscode, { virtual: true });
+vi.mock('fs');
+vi.mock('../src/dataSource');
+vi.mock('../src/extensionState');
+vi.mock('../src/logger');
+vi.mock('../src/utils/bufferedQueue');
 
 import * as fs from 'fs';
 import { ConfigurationChangeEvent } from 'vscode';
@@ -26,7 +26,7 @@ let onDidChangeGitExecutable: EventEmitter<utils.GitExecutable>;
 let logger: Logger;
 let dataSource: DataSource;
 let extensionState: ExtensionState;
-let spyOnGetRepos: jest.SpyInstance, spyOnGetIgnoredRepos: jest.SpyInstance, spyOnSetIgnoredRepos: jest.SpyInstance, spyOnSaveRepos: jest.SpyInstance, spyOnTransferRepo: jest.SpyInstance, spyOnRepoRoot: jest.SpyInstance, spyOnGetSubmodules: jest.SpyInstance, spyOnLog: jest.SpyInstance, spyOnMkdir: jest.SpyInstance, spyOnReaddir: jest.SpyInstance, spyOnReadFile: jest.SpyInstance, spyOnStat: jest.SpyInstance, spyOnWriteFile: jest.SpyInstance;
+let spyOnGetRepos: ReturnType<typeof vi.spyOn>, spyOnGetIgnoredRepos: ReturnType<typeof vi.spyOn>, spyOnSetIgnoredRepos: ReturnType<typeof vi.spyOn>, spyOnSaveRepos: ReturnType<typeof vi.spyOn>, spyOnTransferRepo: ReturnType<typeof vi.spyOn>, spyOnRepoRoot: ReturnType<typeof vi.spyOn>, spyOnGetSubmodules: ReturnType<typeof vi.spyOn>, spyOnLog: ReturnType<typeof vi.spyOn>, spyOnMkdir: ReturnType<typeof vi.spyOn>, spyOnReaddir: ReturnType<typeof vi.spyOn>, spyOnReadFile: ReturnType<typeof vi.spyOn>, spyOnStat: ReturnType<typeof vi.spyOn>, spyOnWriteFile: ReturnType<typeof vi.spyOn>;
 
 beforeAll(() => {
 	onDidChangeConfiguration = new EventEmitter<ConfigurationChangeEvent>();
@@ -34,26 +34,26 @@ beforeAll(() => {
 	logger = new Logger();
 	dataSource = new DataSource(null, onDidChangeConfiguration.subscribe, onDidChangeGitExecutable.subscribe, logger);
 	extensionState = new ExtensionState(vscode.mocks.extensionContext, onDidChangeGitExecutable.subscribe);
-	spyOnGetRepos = jest.spyOn(extensionState, 'getRepos');
-	spyOnGetIgnoredRepos = jest.spyOn(extensionState, 'getIgnoredRepos');
-	spyOnSetIgnoredRepos = jest.spyOn(extensionState, 'setIgnoredRepos');
-	spyOnSaveRepos = jest.spyOn(extensionState, 'saveRepos');
-	spyOnTransferRepo = jest.spyOn(extensionState, 'transferRepo');
-	spyOnRepoRoot = jest.spyOn(dataSource, 'repoRoot');
-	spyOnGetSubmodules = jest.spyOn(dataSource, 'getSubmodules');
-	spyOnLog = jest.spyOn(logger, 'log');
-	spyOnMkdir = jest.spyOn(fs, 'mkdir');
-	spyOnReaddir = jest.spyOn(fs, 'readdir');
-	spyOnReadFile = jest.spyOn(fs, 'readFile');
-	spyOnStat = jest.spyOn(fs, 'stat');
-	spyOnWriteFile = jest.spyOn(fs, 'writeFile');
+	spyOnGetRepos = vi.spyOn(extensionState, 'getRepos');
+	spyOnGetIgnoredRepos = vi.spyOn(extensionState, 'getIgnoredRepos');
+	spyOnSetIgnoredRepos = vi.spyOn(extensionState, 'setIgnoredRepos');
+	spyOnSaveRepos = vi.spyOn(extensionState, 'saveRepos');
+	spyOnTransferRepo = vi.spyOn(extensionState, 'transferRepo');
+	spyOnRepoRoot = vi.spyOn(dataSource, 'repoRoot');
+	spyOnGetSubmodules = vi.spyOn(dataSource, 'getSubmodules');
+	spyOnLog = vi.spyOn(logger, 'log');
+	spyOnMkdir = vi.spyOn(fs, 'mkdir');
+	spyOnReaddir = vi.spyOn(fs, 'readdir');
+	spyOnReadFile = vi.spyOn(fs, 'readFile');
+	spyOnStat = vi.spyOn(fs, 'stat');
+	spyOnWriteFile = vi.spyOn(fs, 'writeFile');
 
 	spyOnReadFile.mockImplementation((_: string, callback: (err: NodeJS.ErrnoException | null, data: Buffer) => void) => {
 		callback(new Error(), Buffer.alloc(0));
 	});
 
-	jest.spyOn(bufferedQueue, 'BufferedQueue').mockImplementation(<T>(onItem: (item: T) => Promise<boolean>, onChanges: () => void) => {
-		const realBufferedQueue = jest.requireActual('../src/utils/bufferedQueue');
+	vi.spyOn(bufferedQueue, 'BufferedQueue').mockImplementation(<T>(onItem: (item: T) => Promise<boolean>, onChanges: () => void) => {
+		const realBufferedQueue = vi.importActual('../src/utils/bufferedQueue');
 		return new realBufferedQueue.BufferedQueue(onItem, onChanges, 1);
 	});
 });
@@ -88,7 +88,7 @@ describe('RepoManager', () => {
 			let emitOnDidChangeWorkspaceFolders: (event: { added: { uri: vscode.Uri }[], removed: { uri: vscode.Uri }[] }) => Promise<void>;
 			vscode.workspace.onDidChangeWorkspaceFolders.mockImplementationOnce((listener) => {
 				emitOnDidChangeWorkspaceFolders = listener as () => Promise<void>;
-				return { dispose: jest.fn() };
+				return { dispose: vi.fn() };
 			});
 			const repoManager = await constructRepoManagerAndWaitUntilStarted([], []);
 
@@ -125,7 +125,7 @@ describe('RepoManager', () => {
 			let emitOnDidChangeWorkspaceFolders: (event: { added: { uri: vscode.Uri }[], removed: { uri: vscode.Uri }[] }) => Promise<void>;
 			vscode.workspace.onDidChangeWorkspaceFolders.mockImplementationOnce((listener) => {
 				emitOnDidChangeWorkspaceFolders = listener as () => Promise<void>;
-				return { dispose: jest.fn() };
+				return { dispose: vi.fn() };
 			});
 			const repoManager = await constructRepoManagerAndWaitUntilStarted([], []);
 
@@ -161,7 +161,7 @@ describe('RepoManager', () => {
 			let emitOnDidChangeWorkspaceFolders: (event: { added: { uri: vscode.Uri }[], removed: { uri: vscode.Uri }[] }) => Promise<void>;
 			vscode.workspace.onDidChangeWorkspaceFolders.mockImplementationOnce((listener) => {
 				emitOnDidChangeWorkspaceFolders = listener as () => Promise<void>;
-				return { dispose: jest.fn() };
+				return { dispose: vi.fn() };
 			});
 			const repoManager = await constructRepoManagerAndWaitUntilStarted([], []);
 
@@ -188,7 +188,7 @@ describe('RepoManager', () => {
 			let emitOnDidChangeWorkspaceFolders: (event: { added: { uri: vscode.Uri }[], removed: { uri: vscode.Uri }[] }) => Promise<void>;
 			vscode.workspace.onDidChangeWorkspaceFolders.mockImplementationOnce((listener) => {
 				emitOnDidChangeWorkspaceFolders = listener as () => Promise<void>;
-				return { dispose: jest.fn() };
+				return { dispose: vi.fn() };
 			});
 			const repoManager = await constructRepoManagerAndWaitUntilStarted(
 				['/path/to/workspace-folder1', '/path/to/workspace-folder2'],
@@ -227,7 +227,7 @@ describe('RepoManager', () => {
 			let emitOnDidChangeWorkspaceFolders: (event: { added: { uri: vscode.Uri }[], removed: { uri: vscode.Uri }[] }) => Promise<void>;
 			vscode.workspace.onDidChangeWorkspaceFolders.mockImplementationOnce((listener) => {
 				emitOnDidChangeWorkspaceFolders = listener as () => Promise<void>;
-				return { dispose: jest.fn() };
+				return { dispose: vi.fn() };
 			});
 			const repoManager = await constructRepoManagerAndWaitUntilStarted(
 				['/path/to/workspace-folder1', '/path/to/workspace-folder2'],
@@ -258,7 +258,7 @@ describe('RepoManager', () => {
 			let emitOnDidChangeWorkspaceFolders: (event: { added: { uri: vscode.Uri }[], removed: { uri: vscode.Uri }[] }) => Promise<void>;
 			vscode.workspace.onDidChangeWorkspaceFolders.mockImplementationOnce((listener) => {
 				emitOnDidChangeWorkspaceFolders = listener as () => Promise<void>;
-				return { dispose: jest.fn() };
+				return { dispose: vi.fn() };
 			});
 			const repoManager = await constructRepoManagerAndWaitUntilStarted(
 				['/path/to/workspace-folder1', '/path/to/workspace-folder2', '/path/to/workspace-folder3'],
@@ -317,7 +317,7 @@ describe('RepoManager', () => {
 			let emitOnDidChangeWorkspaceFolders: (event: { added: { uri: vscode.Uri }[], removed: { uri: vscode.Uri }[] }) => Promise<void>;
 			vscode.workspace.onDidChangeWorkspaceFolders.mockImplementationOnce((listener) => {
 				emitOnDidChangeWorkspaceFolders = listener as () => Promise<void>;
-				return { dispose: jest.fn() };
+				return { dispose: vi.fn() };
 			});
 			const repoManager = await constructRepoManagerAndWaitUntilStarted(
 				['/path/to/workspace-folder1', '/path/to/workspace-folder2'],
@@ -348,7 +348,7 @@ describe('RepoManager', () => {
 			mockDirectoryThatsNotRepository();
 			const repoManager = await constructRepoManagerAndWaitUntilStarted(['/path/to/workspace-folder1'], []);
 
-			const spyOnSearchWorkspaceForRepos = jest.spyOn(repoManager, 'searchWorkspaceForRepos');
+			const spyOnSearchWorkspaceForRepos = vi.spyOn(repoManager, 'searchWorkspaceForRepos');
 
 			// Run
 			vscode.mockExtensionSettingReturnValue('maxDepthOfRepoSearch', 0);
@@ -368,7 +368,7 @@ describe('RepoManager', () => {
 			mockDirectoryThatsNotRepository();
 			const repoManager = await constructRepoManagerAndWaitUntilStarted(['/path/to/workspace-folder1'], []);
 
-			const spyOnSearchWorkspaceForRepos = jest.spyOn(repoManager, 'searchWorkspaceForRepos');
+			const spyOnSearchWorkspaceForRepos = vi.spyOn(repoManager, 'searchWorkspaceForRepos');
 
 			// Run
 			onDidChangeConfiguration.emit({
@@ -973,7 +973,7 @@ describe('RepoManager', () => {
 				['/path/to/workspace-folder1/sym-repo1', '/path/to/workspace-folder1/sym-repo2']
 			);
 
-			const spyOnRealPath = jest.spyOn(utils, 'realpath');
+			const spyOnRealPath = vi.spyOn(utils, 'realpath');
 			spyOnRealPath.mockResolvedValueOnce('/path/to/workspace-folder1/repo2');
 			spyOnRealPath.mockResolvedValueOnce('/path/to/workspace-folder1/repo1');
 			spyOnRealPath.mockResolvedValueOnce('/path/to/workspace-folder1/repo2');
@@ -998,7 +998,7 @@ describe('RepoManager', () => {
 				['/path/to/workspace-folder1/repo1', '/path/to/workspace-folder1/repo2']
 			);
 
-			const spyOnRealPath = jest.spyOn(utils, 'realpath');
+			const spyOnRealPath = vi.spyOn(utils, 'realpath');
 			spyOnRealPath.mockResolvedValueOnce('/path/to/workspace-folder1/repo3');
 			spyOnRealPath.mockResolvedValueOnce('/path/to/workspace-folder1/repo1');
 			spyOnRealPath.mockResolvedValueOnce('/path/to/workspace-folder1/repo2');
@@ -1500,16 +1500,16 @@ describe('RepoManager', () => {
 		let repoManager: RepoManager;
 		let emitOnDidCreate: (e: vscode.Uri) => any;
 		let onDidChangeReposEvents: RepoChangeEvent[];
-		let spyOnEnqueue: jest.SpyInstance;
+		let spyOnEnqueue: ReturnType<typeof vi.spyOn>;
 
 		beforeEach(async () => {
 			mockDirectoryThatsNotRepository();
 			repoManager = await constructRepoManagerAndWaitUntilStarted(['/path/to/workspace-folder1'], []);
-			emitOnDidCreate = (<jest.Mock<any, any>>repoManager['folderWatchers']['/path/to/workspace-folder1'].onDidCreate).mock.calls[0][0];
+			emitOnDidCreate = (<MockInstance<any, any>>repoManager['folderWatchers']['/path/to/workspace-folder1'].onDidCreate).mock.calls[0][0];
 			onDidChangeReposEvents = [];
 			repoManager.onDidChangeRepos((event) => onDidChangeReposEvents.push(event));
 
-			spyOnEnqueue = jest.spyOn(repoManager['onWatcherCreateQueue'], 'enqueue');
+			spyOnEnqueue = vi.spyOn(repoManager['onWatcherCreateQueue'], 'enqueue');
 		});
 
 		afterEach(() => {
@@ -1626,18 +1626,18 @@ describe('RepoManager', () => {
 		let repoManager: RepoManager;
 		let emitOnDidChange: (e: vscode.Uri) => any;
 		let onDidChangeReposEvents: RepoChangeEvent[];
-		let spyOnEnqueue: jest.SpyInstance;
+		let spyOnEnqueue: ReturnType<typeof vi.spyOn>;
 
 		beforeEach(async () => {
 			mockRepositoryWithNoSubmodules();
 			mockDirectoryThatsNotRepository();
 			repoManager = await constructRepoManagerAndWaitUntilStarted(['/path/to/workspace-folder1'], ['/path/to/workspace-folder1/repo']);
 
-			emitOnDidChange = (<jest.Mock<any, any>>repoManager['folderWatchers']['/path/to/workspace-folder1'].onDidChange).mock.calls[0][0];
+			emitOnDidChange = (<MockInstance<any, any>>repoManager['folderWatchers']['/path/to/workspace-folder1'].onDidChange).mock.calls[0][0];
 			onDidChangeReposEvents = [];
 			repoManager.onDidChangeRepos((event) => onDidChangeReposEvents.push(event));
 
-			spyOnEnqueue = jest.spyOn(repoManager['onWatcherChangeQueue'], 'enqueue');
+			spyOnEnqueue = vi.spyOn(repoManager['onWatcherChangeQueue'], 'enqueue');
 		});
 
 		afterEach(() => {
@@ -1755,7 +1755,7 @@ describe('RepoManager', () => {
 				['/path/to/workspace-folder1/dir/repo1', '/path/to/workspace-folder1/dir/repo2', '/path/to/workspace-folder1/repo3']
 			);
 
-			const emitOnDidDelete = (<jest.Mock<any, any>>repoManager['folderWatchers']['/path/to/workspace-folder1'].onDidDelete).mock.calls[0][0];
+			const emitOnDidDelete = (<MockInstance<any, any>>repoManager['folderWatchers']['/path/to/workspace-folder1'].onDidDelete).mock.calls[0][0];
 			const onDidChangeReposEvents: RepoChangeEvent[] = [];
 			repoManager.onDidChangeRepos((event) => onDidChangeReposEvents.push(event));
 
@@ -1793,7 +1793,7 @@ describe('RepoManager', () => {
 				['/path/to/workspace-folder1/repo1', '/path/to/workspace-folder1/repo1/submodule', '/path/to/workspace-folder1/repo2']
 			);
 
-			const emitOnDidDelete = (<jest.Mock<any, any>>repoManager['folderWatchers']['/path/to/workspace-folder1'].onDidDelete).mock.calls[0][0];
+			const emitOnDidDelete = (<MockInstance<any, any>>repoManager['folderWatchers']['/path/to/workspace-folder1'].onDidDelete).mock.calls[0][0];
 			const onDidChangeReposEvents: RepoChangeEvent[] = [];
 			repoManager.onDidChangeRepos((event) => onDidChangeReposEvents.push(event));
 
@@ -1830,7 +1830,7 @@ describe('RepoManager', () => {
 				['/path/to/workspace-folder1/dir/repo1', '/path/to/workspace-folder1/dir/repo1/.git/folder/repo'] // Not realistic, this is used to observe the control flow for this test case
 			);
 
-			const emitOnDidDelete = (<jest.Mock<any, any>>repoManager['folderWatchers']['/path/to/workspace-folder1'].onDidDelete).mock.calls[0][0];
+			const emitOnDidDelete = (<MockInstance<any, any>>repoManager['folderWatchers']['/path/to/workspace-folder1'].onDidDelete).mock.calls[0][0];
 			const onDidChangeReposEvents: RepoChangeEvent[] = [];
 			repoManager.onDidChangeRepos((event) => onDidChangeReposEvents.push(event));
 
@@ -1855,7 +1855,7 @@ describe('RepoManager', () => {
 			mockDirectoryThatsNotRepository();
 			const repoManager = await constructRepoManagerAndWaitUntilStarted(['/path/to/workspace-folder1'], ['/path/to/workspace-folder1/repo1']);
 
-			const emitOnDidDelete = (<jest.Mock<any, any>>repoManager['folderWatchers']['/path/to/workspace-folder1'].onDidDelete).mock.calls[0][0];
+			const emitOnDidDelete = (<MockInstance<any, any>>repoManager['folderWatchers']['/path/to/workspace-folder1'].onDidDelete).mock.calls[0][0];
 			const onDidChangeReposEvents: RepoChangeEvent[] = [];
 			repoManager.onDidChangeRepos((event) => onDidChangeReposEvents.push(event));
 
@@ -2069,7 +2069,7 @@ describe('RepoManager', () => {
 			// Setup
 			mockDirectoryThatsNotRepository();
 			const repoManager = await constructRepoManagerAndWaitUntilStarted(['/path/to/workspace-folder1'], []);
-			const spyOnIsKnownRepo = jest.spyOn(repoManager, 'isKnownRepo');
+			const spyOnIsKnownRepo = vi.spyOn(repoManager, 'isKnownRepo');
 			mockRepositoryWithNoSubmodules();
 			mockFsReadFileOnce(null, '{');
 
@@ -2090,7 +2090,7 @@ describe('RepoManager', () => {
 			// Setup
 			mockDirectoryThatsNotRepository();
 			const repoManager = await constructRepoManagerAndWaitUntilStarted(['/path/to/workspace-folder1'], []);
-			const spyOnIsKnownRepo = jest.spyOn(repoManager, 'isKnownRepo');
+			const spyOnIsKnownRepo = vi.spyOn(repoManager, 'isKnownRepo');
 			mockRepositoryWithNoSubmodules();
 			mockFsReadFileOnce(null, 'true');
 
@@ -2114,8 +2114,8 @@ describe('RepoManager', () => {
 			mockRepositoryWithNoSubmodules();
 			mockDirectoryThatsNotRepository();
 			const repoManager = await constructRepoManagerAndWaitUntilStarted(['/path/to/workspace-folder1'], ['/path/to/workspace-folder1/repo1']);
-			const emitOnDidCreate = (<jest.Mock<any, any>>repoManager['configWatcher'].onDidCreate).mock.calls[0][0];
-			const spyOnBufferedQueueEnqueue = jest.spyOn(repoManager['checkRepoConfigQueue'], 'enqueue');
+			const emitOnDidCreate = (<MockInstance<any, any>>repoManager['configWatcher'].onDidCreate).mock.calls[0][0];
+			const spyOnBufferedQueueEnqueue = vi.spyOn(repoManager['checkRepoConfigQueue'], 'enqueue');
 			mockFsReadFileOnce(null, {
 				showTags: true,
 				exportedAt: 1587559258000
@@ -2139,8 +2139,8 @@ describe('RepoManager', () => {
 			mockDirectoryThatsNotRepository();
 			const repoManager = await constructRepoManagerAndWaitUntilStarted(['/path/to/workspace-folder1'], ['/path/to/workspace-folder1/repo1']);
 			repoManager['repos']['/path/to/workspace-folder1/repo1'].name = 'Old Name';
-			const emitOnDidChange = (<jest.Mock<any, any>>repoManager['configWatcher'].onDidChange).mock.calls[0][0];
-			const spyOnBufferedQueueEnqueue = jest.spyOn(repoManager['checkRepoConfigQueue'], 'enqueue');
+			const emitOnDidChange = (<MockInstance<any, any>>repoManager['configWatcher'].onDidChange).mock.calls[0][0];
+			const spyOnBufferedQueueEnqueue = vi.spyOn(repoManager['checkRepoConfigQueue'], 'enqueue');
 			mockFsReadFileOnce(null, {
 				name: 'Name',
 				exportedAt: 1587559258000
@@ -2163,8 +2163,8 @@ describe('RepoManager', () => {
 			mockRepositoryWithNoSubmodules();
 			mockDirectoryThatsNotRepository();
 			const repoManager = await constructRepoManagerAndWaitUntilStarted(['/path/to/workspace-folder1'], ['/path/to/workspace-folder1/repo1']);
-			const emitOnDidChange = (<jest.Mock<any, any>>repoManager['configWatcher'].onDidChange).mock.calls[0][0];
-			const spyOnIsKnownRepo = jest.spyOn(repoManager, 'isKnownRepo');
+			const emitOnDidChange = (<MockInstance<any, any>>repoManager['configWatcher'].onDidChange).mock.calls[0][0];
+			const spyOnIsKnownRepo = vi.spyOn(repoManager, 'isKnownRepo');
 			mockFsReadFileOnce(null, {
 				name: 'Name',
 				exportedAt: 1587559258000
@@ -2188,8 +2188,8 @@ describe('RepoManager', () => {
 			mockRepositoryWithNoSubmodules();
 			mockDirectoryThatsNotRepository();
 			const repoManager = await constructRepoManagerAndWaitUntilStarted(['/path/to/workspace-folder1'], ['/path/to/workspace-folder1/repo1']);
-			const emitOnDidChange = (<jest.Mock<any, any>>repoManager['configWatcher'].onDidChange).mock.calls[0][0];
-			const spyOnIsKnownRepo = jest.spyOn(repoManager, 'isKnownRepo');
+			const emitOnDidChange = (<MockInstance<any, any>>repoManager['configWatcher'].onDidChange).mock.calls[0][0];
+			const spyOnIsKnownRepo = vi.spyOn(repoManager, 'isKnownRepo');
 			mockFsReadFileOnce(null, {
 				name: 'Name',
 				exportedAt: 1587559258000
@@ -2211,8 +2211,8 @@ describe('RepoManager', () => {
 			mockDirectoryThatsNotRepository();
 			const repoManager = await constructRepoManagerAndWaitUntilStarted(['/path/to/workspace-folder1'], ['/path/to/workspace-folder1/repo1']);
 			repoManager['repos']['/path/to/workspace-folder1/repo1'].name = 'Old Name';
-			const emitOnDidChange = (<jest.Mock<any, any>>repoManager['configWatcher'].onDidChange).mock.calls[0][0];
-			const spyOnBufferedQueueEnqueue = jest.spyOn(repoManager['checkRepoConfigQueue'], 'enqueue');
+			const emitOnDidChange = (<MockInstance<any, any>>repoManager['configWatcher'].onDidChange).mock.calls[0][0];
+			const spyOnBufferedQueueEnqueue = vi.spyOn(repoManager['checkRepoConfigQueue'], 'enqueue');
 
 			// Run
 			emitOnDidChange(vscode.Uri.file('/path/to/workspace-folder1/repo2/.vscode/vscode-git-graph.json'));

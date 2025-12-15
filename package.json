@@ -1522,8 +1522,9 @@
 		"lint": "eslint -c .eslintrc.json --max-warnings 0 --ext .ts ./src ./tests ./web",
 		"package": "vsce package",
 		"package-and-install": "npm run package && node ./.vscode/install-package.js",
-		"test": "jest --verbose",
-		"test-and-report-coverage": "jest --verbose --coverage"
+		"test": "vitest run",
+		"test-and-report-coverage": "vitest run --coverage",
+		"test:watch": "vitest"
 	},
 	"dependencies": {
 		"@types/babel__traverse": "^7.20.0",
@@ -1531,16 +1532,15 @@
 		"iconv-lite": "0.5.0"
 	},
 	"devDependencies": {
-		"@types/jest": "26.0.19",
-		"@types/node": "8.10.62",
+		"@types/node": "^18.19.0",
 		"@types/vscode": "1.38.0",
 		"@typescript-eslint/eslint-plugin": "4.10.0",
 		"@typescript-eslint/parser": "4.10.0",
 		"@vscode/l10n-dev": "^0.0.35",
+		"@vitest/ui": "^2.1.8",
 		"eslint": "7.15.0",
-		"jest": "26.6.3",
-		"ts-jest": "26.4.4",
+		"terser": "5.37.0",
 		"typescript": "5.7.2",
-		"terser": "5.37.0"
+		"vitest": "^2.1.8"
 	}
 }

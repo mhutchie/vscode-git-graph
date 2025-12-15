@@ -2,20 +2,24 @@ import * as date from './mocks/date';
 import { mockSpyOnSpawn } from './mocks/spawn';
 import * as vscode from './mocks/vscode';
 vi.mock('vscode', () => vscode, { virtual: true });
+vi.mock('child_process', () => ({ spawn: vi.fn(), exec: vi.fn() }));
 vi.mock('../src/dataSource');
 vi.mock('../src/extensionState');
 vi.mock('../src/logger');
 
-import * as fs from 'fs';
-const mockedFileSystemModule: any = {
-	access: vi.fn(),
-	constants: fs.constants,
-	readFile: vi.fn(),
-	realpath: vi.fn(),
-	stat: vi.fn()
-};
-mockedFileSystemModule.realpath['native'] = vi.fn();
-vi.doMock('fs', () => mockedFileSystemModule);
+import type * as fs from 'fs';
+const mockedFileSystemModule: any = vi.hoisted(() => {
+	const realpath: any = vi.fn();
+	realpath.native = vi.fn();
+	return {
+		access: vi.fn(),
+		constants: { R_OK: 4 },
+		readFile: vi.fn(),
+		realpath,
+		stat: vi.fn()
+	};
+});
+vi.mock('fs', () => mockedFileSystemModule);
 
 import * as cp from 'child_process';
 import * as path from 'path';
@@ -35,14 +39,14 @@ let onDidChangeConfiguration: EventEmitter<ConfigurationChangeEvent>;
 let onDidChangeGitExecutable: EventEmitter<GitExecutable>;
 let logger: Logger;
 let dataSource: DataSource;
-let spyOnSpawn: ReturnType<typeof vi.spyOn>;
+let spyOnSpawn: ReturnType<typeof vi.fn>;
 
 beforeAll(() => {
 	onDidChangeConfiguration = new EventEmitter<ConfigurationChangeEvent>();
 	onDidChangeGitExecutable = new EventEmitter<GitExecutable>();
 	logger = new Logger();
 	dataSource = new DataSource(null, onDidChangeConfiguration.subscribe, onDidChangeGitExecutable.subscribe, logger);
-	spyOnSpawn = vi.spyOn(cp, 'spawn');
+	spyOnSpawn = cp.spawn as unknown as ReturnType<typeof vi.fn>;
 });
 
 afterAll(() => {
@@ -321,7 +325,7 @@ describe('doesFileExist', () => {
 
 		// Assert
 		expect(result).toBe(true);
-		expect(mockedFileSystemModule.access).toHaveBeenNthCalledWith(1, 'file.txt', fs.constants.R_OK, expect.anything());
+		expect(mockedFileSystemModule.access).toHaveBeenNthCalledWith(1, 'file.txt', mockedFileSystemModule.constants.R_OK, expect.anything());
 	});
 
 	it('Should return FALSE when the file doesn\'t exist', async () => {
@@ -333,7 +337,7 @@ describe('doesFileExist', () => {
 
 		// Assert
 		expect(result).toBe(false);
-		expect(mockedFileSystemModule.access).toHaveBeenNthCalledWith(1, 'file.txt', fs.constants.R_OK, expect.anything());
+		expect(mockedFileSystemModule.access).toHaveBeenNthCalledWith(1, 'file.txt', mockedFileSystemModule.constants.R_OK, expect.anything());
 	});
 });
 
@@ -1041,7 +1045,7 @@ describe('openFile', () => {
 			viewColumn: vscode.ViewColumn.Active
 		});
 		expect(result).toBe(null);
-		expect(mockedFileSystemModule.access).toHaveBeenNthCalledWith(1, path.join('/path/to/repo', 'file.txt'), fs.constants.R_OK, expect.anything());
+		expect(mockedFileSystemModule.access).toHaveBeenNthCalledWith(1, path.join('/path/to/repo', 'file.txt'), mockedFileSystemModule.constants.R_OK, expect.anything());
 	});
 
 	it('Should open the file in vscode (in the specified ViewColumn)', async () => {
@@ -1061,7 +1065,7 @@ describe('openFile', () => {
 			viewColumn: vscode.ViewColumn.Beside
 		});
 		expect(result).toBe(null);
-		expect(mockedFileSystemModule.access).toHaveBeenNthCalledWith(1, path.join('/path/to/repo', 'file.txt'), fs.constants.R_OK, expect.anything());
+		expect(mockedFileSystemModule.access).toHaveBeenNthCalledWith(1, path.join('/path/to/repo', 'file.txt'), mockedFileSystemModule.constants.R_OK, expect.anything());
 	});
 
 	it('Should open a renamed file in vscode', async () => {
@@ -1084,9 +1088,9 @@ describe('openFile', () => {
 			viewColumn: vscode.ViewColumn.Active
 		});
 		expect(result).toBe(null);
-		expect(mockedFileSystemModule.access).toHaveBeenNthCalledWith(1, path.join('/path/to/repo', 'renamed-old.txt'), fs.constants.R_OK, expect.anything());
+		expect(mockedFileSystemModule.access).toHaveBeenNthCalledWith(1, path.join('/path/to/repo', 'renamed-old.txt'), mockedFileSystemModule.constants.R_OK, expect.anything());
 		expect(spyOnGetNewPathOfRenamedFile).toHaveBeenCalledWith('/path/to/repo', '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b', 'renamed-old.txt');
-		expect(mockedFileSystemModule.access).toHaveBeenNthCalledWith(2, path.join('/path/to/repo', 'renamed-new.txt'), fs.constants.R_OK, expect.anything());
+		expect(mockedFileSystemModule.access).toHaveBeenNthCalledWith(2, path.join('/path/to/repo', 'renamed-new.txt'), mockedFileSystemModule.constants.R_OK, expect.anything());
 	});
 
 	it('Should return an error message if vscode was unable to open the file', async () => {
@@ -1099,7 +1103,7 @@ describe('openFile', () => {
 
 		// Assert
 		expect(result).toBe('Visual Studio Code was unable to open file.txt.');
-		expect(mockedFileSystemModule.access).toHaveBeenNthCalledWith(1, path.join('/path/to/repo', 'file.txt'), fs.constants.R_OK, expect.anything());
+		expect(mockedFileSystemModule.access).toHaveBeenNthCalledWith(1, path.join('/path/to/repo', 'file.txt'), mockedFileSystemModule.constants.R_OK, expect.anything());
 	});
 
 	it('Should return an error message if the file doesn\'t exist in the repository', async () => {
@@ -1112,7 +1116,7 @@ describe('openFile', () => {
 		// Assert
 		expect(result).toBe('The file deleted.txt doesn\'t currently exist in this repository.');
 		expect(mockedFileSystemModule.access).toHaveBeenCalledTimes(1);
-		expect(mockedFileSystemModule.access).toHaveBeenNthCalledWith(1, path.join('/path/to/repo', 'deleted.txt'), fs.constants.R_OK, expect.anything());
+		expect(mockedFileSystemModule.access).toHaveBeenNthCalledWith(1, path.join('/path/to/repo', 'deleted.txt'), mockedFileSystemModule.constants.R_OK, expect.anything());
 	});
 
 	it('Should return an error message if the file doesn\'t exist in the repository, and it wasn\'t renamed', async () => {
@@ -1127,7 +1131,7 @@ describe('openFile', () => {
 		// Assert
 		expect(result).toBe('The file deleted.txt doesn\'t currently exist in this repository.');
 		expect(mockedFileSystemModule.access).toHaveBeenCalledTimes(1);
-		expect(mockedFileSystemModule.access).toHaveBeenNthCalledWith(1, path.join('/path/to/repo', 'deleted.txt'), fs.constants.R_OK, expect.anything());
+		expect(mockedFileSystemModule.access).toHaveBeenNthCalledWith(1, path.join('/path/to/repo', 'deleted.txt'), mockedFileSystemModule.constants.R_OK, expect.anything());
 		expect(spyOnGetNewPathOfRenamedFile).toHaveBeenCalledWith('/path/to/repo', '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b', 'deleted.txt');
 	});
 
@@ -1143,9 +1147,9 @@ describe('openFile', () => {
 
 		// Assert
 		expect(result).toBe('The file renamed-old.txt doesn\'t currently exist in this repository.');
-		expect(mockedFileSystemModule.access).toHaveBeenNthCalledWith(1, path.join('/path/to/repo', 'renamed-old.txt'), fs.constants.R_OK, expect.anything());
+		expect(mockedFileSystemModule.access).toHaveBeenNthCalledWith(1, path.join('/path/to/repo', 'renamed-old.txt'), mockedFileSystemModule.constants.R_OK, expect.anything());
 		expect(spyOnGetNewPathOfRenamedFile).toHaveBeenCalledWith('/path/to/repo', '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b', 'renamed-old.txt');
-		expect(mockedFileSystemModule.access).toHaveBeenNthCalledWith(2, path.join('/path/to/repo', 'renamed-new.txt'), fs.constants.R_OK, expect.anything());
+		expect(mockedFileSystemModule.access).toHaveBeenNthCalledWith(2, path.join('/path/to/repo', 'renamed-new.txt'), mockedFileSystemModule.constants.R_OK, expect.anything());
 	});
 });
 
@@ -1418,7 +1422,7 @@ describe('viewDiff', () => {
 			viewColumn: vscode.ViewColumn.Active
 		});
 		expect(result).toBe(null);
-		expect(mockedFileSystemModule.access).toHaveBeenNthCalledWith(1, path.join('/path/to/repo', 'subfolder/untracked.txt'), fs.constants.R_OK, expect.anything());
+		expect(mockedFileSystemModule.access).toHaveBeenNthCalledWith(1, path.join('/path/to/repo', 'subfolder/untracked.txt'), mockedFileSystemModule.constants.R_OK, expect.anything());
 	});
 });
 
@@ -1442,7 +1446,7 @@ describe('viewDiffWithWorkingFile', () => {
 			viewColumn: vscode.ViewColumn.Active
 		});
 		expect(result).toBe(null);
-		expect(mockedFileSystemModule.access).toHaveBeenNthCalledWith(1, path.join('/path/to/repo', 'subfolder/modified.txt'), fs.constants.R_OK, expect.anything());
+		expect(mockedFileSystemModule.access).toHaveBeenNthCalledWith(1, path.join('/path/to/repo', 'subfolder/modified.txt'), mockedFileSystemModule.constants.R_OK, expect.anything());
 	});
 
 	it('Should load the vscode diff view (renamed file)', async () => {
@@ -1467,9 +1471,9 @@ describe('viewDiffWithWorkingFile', () => {
 			viewColumn: vscode.ViewColumn.Active
 		});
 		expect(result).toBe(null);
-		expect(mockedFileSystemModule.access).toHaveBeenNthCalledWith(1, path.join('/path/to/repo', 'subfolder/renamed-old.txt'), fs.constants.R_OK, expect.anything());
+		expect(mockedFileSystemModule.access).toHaveBeenNthCalledWith(1, path.join('/path/to/repo', 'subfolder/renamed-old.txt'), mockedFileSystemModule.constants.R_OK, expect.anything());
 		expect(spyOnGetNewPathOfRenamedFile).toHaveBeenCalledWith('/path/to/repo', '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b', 'subfolder/renamed-old.txt');
-		expect(mockedFileSystemModule.access).toHaveBeenNthCalledWith(2, path.join('/path/to/repo', 'subfolder/renamed-new.txt'), fs.constants.R_OK, expect.anything());
+		expect(mockedFileSystemModule.access).toHaveBeenNthCalledWith(2, path.join('/path/to/repo', 'subfolder/renamed-new.txt'), mockedFileSystemModule.constants.R_OK, expect.anything());
 	});
 
 	it('Should load the vscode diff view (deleted file)', async () => {
@@ -1494,7 +1498,7 @@ describe('viewDiffWithWorkingFile', () => {
 		});
 		expect(result).toBe(null);
 		expect(mockedFileSystemModule.access).toHaveBeenCalledTimes(1);
-		expect(mockedFileSystemModule.access).toHaveBeenNthCalledWith(1, path.join('/path/to/repo', 'subfolder/deleted.txt'), fs.constants.R_OK, expect.anything());
+		expect(mockedFileSystemModule.access).toHaveBeenNthCalledWith(1, path.join('/path/to/repo', 'subfolder/deleted.txt'), mockedFileSystemModule.constants.R_OK, expect.anything());
 	});
 
 	it('Should load the vscode diff view (renamed and deleted file)', async () => {
@@ -1519,9 +1523,9 @@ describe('viewDiffWithWorkingFile', () => {
 			viewColumn: vscode.ViewColumn.Active
 		});
 		expect(result).toBe(null);
-		expect(mockedFileSystemModule.access).toHaveBeenNthCalledWith(1, path.join('/path/to/repo', 'subfolder/renamed-old.txt'), fs.constants.R_OK, expect.anything());
+		expect(mockedFileSystemModule.access).toHaveBeenNthCalledWith(1, path.join('/path/to/repo', 'subfolder/renamed-old.txt'), mockedFileSystemModule.constants.R_OK, expect.anything());
 		expect(spyOnGetNewPathOfRenamedFile).toHaveBeenCalledWith('/path/to/repo', '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b', 'subfolder/renamed-old.txt');
-		expect(mockedFileSystemModule.access).toHaveBeenNthCalledWith(2, path.join('/path/to/repo', 'subfolder/renamed-new.txt'), fs.constants.R_OK, expect.anything());
+		expect(mockedFileSystemModule.access).toHaveBeenNthCalledWith(2, path.join('/path/to/repo', 'subfolder/renamed-new.txt'), mockedFileSystemModule.constants.R_OK, expect.anything());
 	});
 
 	it('Should return an error message when vscode was unable to load the diff view', async () => {
@@ -1534,7 +1538,7 @@ describe('viewDiffWithWorkingFile', () => {
 
 		// Assert
 		expect(result).toBe('Visual Studio Code was unable to load the diff editor for subfolder/modified.txt.');
-		expect(mockedFileSystemModule.access).toHaveBeenNthCalledWith(1, path.join('/path/to/repo', 'subfolder/modified.txt'), fs.constants.R_OK, expect.anything());
+		expect(mockedFileSystemModule.access).toHaveBeenNthCalledWith(1, path.join('/path/to/repo', 'subfolder/modified.txt'), mockedFileSystemModule.constants.R_OK, expect.anything());
 	});
 });
 

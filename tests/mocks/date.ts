@@ -1,4 +1,4 @@
-const RealDate = Date;
+const RealDate = globalThis.Date;
 const InitialNow = 1587559258;
 
 export let now = InitialNow;
@@ -42,7 +42,7 @@ beforeEach(() => {
 	now = InitialNow;
 
 	// Override Date
-	Date = class extends RealDate {
+	globalThis.Date = class extends RealDate {
 		constructor() {
 			super();
 			return new MockDate(now * 1000);
@@ -51,7 +51,12 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-	Date = RealDate;
+	try {
+		vi.useRealTimers();
+	} catch {
+		// Ignore errors if timers weren't faked / were already restored
+	}
+	globalThis.Date = RealDate;
 });
 
 export function setCurrentTime(newNow: number) {

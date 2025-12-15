@@ -89,10 +89,29 @@ export const env = {
 	openExternal: vi.fn()
 };
 
-export const EventEmitter = vi.fn(() => ({
-	dispose: vi.fn(),
-	event: vi.fn()
-}));
+export class EventEmitter<T> implements vscode.EventEmitter<T> {
+	private listeners: ((e: T) => any)[] = [];
+
+	public readonly event = vi.fn((listener: (e: T) => any) => {
+		this.listeners.push(listener);
+		return {
+			dispose: () => {
+				const idx = this.listeners.indexOf(listener);
+				if (idx > -1) this.listeners.splice(idx, 1);
+			}
+		};
+	});
+
+	public readonly dispose = vi.fn(() => {
+		this.listeners = [];
+	});
+
+	public readonly fire = vi.fn((data: T) => {
+		for (const listener of [...this.listeners]) {
+			listener(data);
+		}
+	});
+}
 
 export class Uri implements vscode.Uri {
 	public readonly scheme: string;
@@ -162,11 +181,11 @@ export const window = {
 	createStatusBarItem: vi.fn(() => mocks.statusBarItem),
 	createWebviewPanel: vi.fn(createWebviewPanel),
 	createTerminal: vi.fn(() => mocks.terminal),
-	showErrorMessage: vi.fn(),
-	showInformationMessage: vi.fn(),
-	showOpenDialog: vi.fn(),
-	showQuickPick: vi.fn(),
-	showSaveDialog: vi.fn()
+	showErrorMessage: vi.fn(() => Promise.resolve(undefined)),
+	showInformationMessage: vi.fn(() => Promise.resolve(undefined)),
+	showOpenDialog: vi.fn(() => Promise.resolve(undefined)),
+	showQuickPick: vi.fn(() => Promise.resolve(undefined)),
+	showSaveDialog: vi.fn(() => Promise.resolve(undefined))
 };
 
 export const workspace = {

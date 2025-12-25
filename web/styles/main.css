@@ -258,6 +258,10 @@ code{
 #commitTable.autoLayout td.authorCol, #commitTable.autoLayout th.authorCol{
 	max-width:124px;
 }
+#commitTable.autoLayout td.signatureCol, #commitTable.autoLayout th.signatureCol{
+	max-width:45px;
+	text-align:center;
+}
 @media screen and (min-width: 775px) and (max-width: 850px) {
 	#commitTable.autoLayout td.dateCol, #commitTable.autoLayout th.dateCol, #commitTable.autoLayout td.authorCol, #commitTable.autoLayout th.authorCol{
 		max-width:100px;
@@ -454,6 +458,29 @@ code{
 .signatureInfo.B svg{
 	fill:#e00000;
 	opacity:0.8;
+}
+
+/* Signature icon styles for main table */
+.signature-icon{
+	font-size:14px;
+	cursor:help;
+	display:inline-block;
+	vertical-align:middle;
+}
+.signature-valid{
+	color:#4ec9b0;
+}
+.signature-invalid{
+	color:#f48771;
+}
+.signature-warning{
+	color:#dcdcaa;
+}
+.signature-error{
+	color:#9cdcfe;
+}
+.signature-none{
+	color:#808080;
 }
 
 #cdvFiles{

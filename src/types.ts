@@ -11,6 +11,7 @@ export interface GitCommit {
 	readonly tags: ReadonlyArray<GitCommitTag>;
 	readonly remotes: ReadonlyArray<GitCommitRemote>;
 	readonly stash: GitCommitStash | null; // null => not a stash, otherwise => stash info
+	readonly signature: GitCommitSignature | null; // null => no signature, otherwise => signature info
 }
 
 export interface GitCommitTag {
@@ -51,6 +52,12 @@ export const enum GitSignatureStatus {
 	GoodButMadeByRevokedKey = 'R',
 	CannotBeChecked = 'E',
 	Bad = 'B'
+}
+
+export interface GitCommitSignature {
+	readonly status: string; // G, B, U, X, Y, R, E, or empty
+	readonly signer: string; // Signer name
+	readonly keyId: string; // Key ID
 }
 
 export interface GitSignature {
@@ -451,6 +458,7 @@ export interface DefaultColumnVisibility {
 	readonly date: boolean;
 	readonly author: boolean;
 	readonly commit: boolean;
+	readonly signature: boolean;
 }
 
 export interface DialogDefaults {

@@ -113,7 +113,8 @@ export class DataSource extends Disposable {
 		this.gitFormatLog = [
 			'%H', '%P', // Hash & Parent Information
 			useMailmap ? '%aN' : '%an', useMailmap ? '%aE' : '%ae', dateType, // Author / Commit Information
-			'%s' // Subject
+			'%s', // Subject
+			...(config.showSignatureStatus && this.gitExecutableSupportsGpgInfo ? ['%G?', '%GS', '%GK'] : ['', '', '']) // GPG Key Information
 		].join(GIT_LOG_SEPARATOR);
 
 		this.gitFormatStash = [
@@ -200,7 +201,18 @@ export class DataSource extends Disposable {
 
 			for (i = 0; i < commits.length; i++) {
 				commitLookup[commits[i].hash] = i;
-				commitNodes.push({ ...commits[i], heads: [], tags: [], remotes: [], stash: null });
+				commitNodes.push({
+					...commits[i],
+					heads: [],
+					tags: [],
+					remotes: [],
+					stash: null,
+					signature: commits[i].signature ? {
+						status: commits[i].signature.status,
+						signer: commits[i].signature.signer,
+						keyId: commits[i].signature.keyId
+					} : null
+				});
 			}
 
 			/* Insert Stashes */
@@ -1533,8 +1545,24 @@ export class DataSource extends Disposable {
 			let commits: GitCommitRecord[] = [];
 			for (let i = 0; i < lines.length - 1; i++) {
 				let line = lines[i].split(GIT_LOG_SEPARATOR);
-				if (line.length !== 6) break;
-				commits.push({ hash: line[0], parents: line[1] !== '' ? line[1].split(' ') : [], author: line[2], email: line[3], date: parseInt(line[4]), message: line[5] });
+				const hasSignatureFields = line.length === 9;
+				if (line.length !== 6 && !hasSignatureFields) break;
+				const commit: GitCommitRecord = {
+					hash: line[0],
+					parents: line[1] !== '' ? line[1].split(' ') : [],
+					author: line[2],
+					email: line[3],
+					date: parseInt(line[4]),
+					message: line[5]
+				};
+				if (hasSignatureFields && line[6] !== '') {
+					commit.signature = {
+						status: line[6],
+						signer: line[7],
+						keyId: line[8]
+					};
+				}
+				commits.push(commit);
 			}
 			return commits;
 		});
@@ -1961,6 +1989,11 @@ interface GitCommitRecord {
 	email: string;
 	date: number;
 	message: string;
+	signature?: {
+		status: string;
+		signer: string;
+		keyId: string;
+	};
 }
 
 interface GitCommitData {

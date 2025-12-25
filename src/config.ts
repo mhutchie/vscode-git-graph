@@ -162,9 +162,9 @@ class Config {
 	get defaultColumnVisibility(): DefaultColumnVisibility {
 		let obj: any = this.config.get('defaultColumnVisibility', {});
 		if (typeof obj === 'object' && obj !== null && typeof obj['Date'] === 'boolean' && typeof obj['Author'] === 'boolean' && typeof obj['Commit'] === 'boolean') {
-			return { author: obj['Author'], commit: obj['Commit'], date: obj['Date'] };
+			return { author: obj['Author'], commit: obj['Commit'], date: obj['Date'], signature: obj['Signature'] !== undefined ? obj['Signature'] : true };
 		} else {
-			return { author: true, commit: true, date: true };
+			return { author: true, commit: true, date: true, signature: true };
 		}
 	}
 

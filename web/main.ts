@@ -244,7 +244,7 @@ class GitGraphView {
 			// Filter any branches that are currently selected, but no longer exist
 			const globPatterns = this.config.customBranchGlobPatterns.map((pattern) => pattern.glob);
 			this.currentBranches = this.currentBranches.filter((branch) =>
-				this.gitBranches.includes(branch) || globPatterns.includes(branch)
+				branch === HEAD_BRANCH || this.gitBranches.includes(branch) || globPatterns.includes(branch)
 			);
 		}
 		if (this.currentBranches === null || this.currentBranches.length === 0) {
@@ -529,6 +529,9 @@ class GitGraphView {
 		if (includeShowAll) {
 			options.push({ name: 'Show All', value: SHOW_ALL_BRANCHES });
 		}
+		if (this.gitBranchHead !== null) {
+			options.push({ name: 'HEAD (' + this.gitBranchHead + ')', value: HEAD_BRANCH });
+		}
 		for (let i = 0; i < this.config.customBranchGlobPatterns.length; i++) {
 			options.push({ name: 'Glob: ' + this.config.customBranchGlobPatterns[i].name, value: this.config.customBranchGlobPatterns[i].glob });
 		}
@@ -536,6 +539,15 @@ class GitGraphView {
 			options.push({ name: this.gitBranches[i].indexOf('remotes/') === 0 ? this.gitBranches[i].substring(8) : this.gitBranches[i], value: this.gitBranches[i] });
 		}
 		return options;
+	}
+
+	private resolveHeadBranches(): string[] {
+		return this.currentBranches!.map((branch) => {
+			if (branch === HEAD_BRANCH && this.gitBranchHead !== null) {
+				return this.gitBranchHead;
+			}
+			return branch;
+		});
 	}
 
 	public getCommitId(hash: string) {
@@ -608,7 +620,7 @@ class GitGraphView {
 			command: 'loadCommits',
 			repo: this.currentRepo,
 			refreshId: ++this.currentRepoRefreshState.loadCommitsRefreshId,
-			branches: this.currentBranches === null || (this.currentBranches.length === 1 && this.currentBranches[0] === SHOW_ALL_BRANCHES) ? null : this.currentBranches,
+			branches: this.currentBranches === null || (this.currentBranches.length === 1 && this.currentBranches[0] === SHOW_ALL_BRANCHES) ? null : this.resolveHeadBranches(),
 			maxCommits: this.maxCommits,
 			showTags: getShowTags(repoState.showTags),
 			showRemoteBranches: getShowRemoteBranches(repoState.showRemoteBranchesV2),

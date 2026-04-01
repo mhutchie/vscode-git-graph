@@ -65,6 +65,7 @@ const ELLIPSIS = '&#8230;';
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 const UNCOMMITTED = '*';
 const SHOW_ALL_BRANCHES = '';
+const HEAD_BRANCH = 'HEAD';
 
 const COLUMN_HIDDEN = -100;
 const COLUMN_AUTO = -101;

@@ -1096,6 +1096,21 @@ class GitGraphView {
 		]];
 	}
 
+	private copyAllRelativeFilePathsToClipboard(commitHash: string) {
+		const expandedCommit = this.expandedCommit;
+		if (expandedCommit === null || expandedCommit.commitHash !== commitHash || expandedCommit.fileChanges === null) return;
+
+		const allPaths = expandedCommit.fileChanges
+			.map((file) => file.newFilePath)
+			.join('\n');
+		sendMessage({ command: 'copyToClipboard', type: 'All File Paths', data: allPaths });
+	}
+
+	private canCopyAllRelativeFilePathsFromCommit(commitHash: string) {
+		const expandedCommit = this.expandedCommit;
+		return expandedCommit !== null && expandedCommit.commitHash === commitHash && expandedCommit.compareWithHash === null && expandedCommit.fileChanges !== null;
+	}
+
 	private getCommitContextMenuActions(target: DialogTarget & CommitTarget): ContextMenuActions {
 		const hash = target.hash, visibility = this.config.contextMenuActionsVisibility.commit;
 		const commit = this.commits[this.commitLookup[hash]];
@@ -1231,6 +1246,13 @@ class GitGraphView {
 				visible: visibility.copySubject,
 				onClick: () => {
 					sendMessage({ command: 'copyToClipboard', type: 'Commit Subject', data: commit.message });
+				}
+			},
+			{
+				title: 'Copy All Relative File Paths to Clipboard',
+				visible: this.canCopyAllRelativeFilePathsFromCommit(hash),
+				onClick: () => {
+					this.copyAllRelativeFilePathsToClipboard(hash);
 				}
 			}
 		]];
@@ -2927,6 +2949,12 @@ class GitGraphView {
 			sendMessage({ command: 'copyFilePath', repo: this.currentRepo, filePath: file.newFilePath, absolute: absolute });
 		};
 
+		const triggerCopyAllFilePaths = () => {
+			const expandedCommit = this.expandedCommit;
+			if (expandedCommit === null) return;
+			this.copyAllRelativeFilePathsToClipboard(expandedCommit.commitHash);
+		};
+
 		const triggerResetFileToRevision = (file: GG.GitFileChange, fileElem: HTMLElement) => {
 			const expandedCommit = this.expandedCommit;
 			if (expandedCommit === null) return;
@@ -3095,6 +3123,11 @@ class GitGraphView {
 						title: 'Copy Relative File Path to Clipboard',
 						visible: visibility.copyRelativeFilePath,
 						onClick: () => triggerCopyFilePath(file, false)
+					},
+					{
+						title: 'Copy All Relative File Paths to Clipboard',
+						visible: true,
+						onClick: () => triggerCopyAllFilePaths()
 					}
 				]
 			], false, target, <MouseEvent>e, this.isCdvDocked() ? document.body : this.viewElem, () => {

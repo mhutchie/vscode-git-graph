@@ -2548,6 +2548,9 @@ class GitGraphView {
 						urls: true
 					});
 					const commitDetails = expandedCommit.commitDetails!;
+					const tags = this.commits[this.commitLookup[expandedCommit.commitHash]].tags.map((tag) => {
+						return '<span class="cdvRef tag" title="' + (tag.annotated ? 'Annotated' : 'Lightweight') + ' Tag">' + SVG_ICONS.tag + '<span class="cdvRefName">' + escapeHtml(tag.name) + '</span></span>';
+					}).join('');
 					const parents = commitDetails.parents.length > 0
 						? commitDetails.parents.map((parent) => {
 							const escapedParent = escapeHtml(parent);
@@ -2559,6 +2562,7 @@ class GitGraphView {
 					html += '<span class="cdvSummaryTop' + (expandedCommit.avatar !== null ? ' withAvatar' : '') + '"><span class="cdvSummaryTopRow"><span class="cdvSummaryKeyValues">'
 						+ '<b>Commit: </b>' + escapeHtml(commitDetails.hash) + '<br>'
 						+ '<b>Parents: </b>' + parents + '<br>'
+						+ (tags !== '' ? '<b>Tags: </b>' + tags + '<br>' : '')
 						+ '<b>Author: </b>' + escapeHtml(commitDetails.author) + (commitDetails.authorEmail !== '' ? ' &lt;<a class="' + CLASS_EXTERNAL_URL + '" href="mailto:' + escapeHtml(commitDetails.authorEmail) + '" tabindex="-1">' + escapeHtml(commitDetails.authorEmail) + '</a>&gt;' : '') + '<br>'
 						+ (commitDetails.authorDate !== commitDetails.committerDate ? '<b>Author Date: </b>' + formatLongDate(commitDetails.authorDate) + '<br>' : '')
 						+ '<b>Committer: </b>' + escapeHtml(commitDetails.committer) + (commitDetails.committerEmail !== '' ? ' &lt;<a class="' + CLASS_EXTERNAL_URL + '" href="mailto:' + escapeHtml(commitDetails.committerEmail) + '" tabindex="-1">' + escapeHtml(commitDetails.committerEmail) + '</a>&gt;' : '') + (commitDetails.signature !== null ? generateSignatureHtml(commitDetails.signature) : '') + '<br>'
@@ -2581,6 +2585,7 @@ class GitGraphView {
 			(externalDiffPossible ? '<div id="cdvExternalDiff" class="cdvControlBtn">' + SVG_ICONS.linkExternal + '</div>' : '') +
 			'</div><div class="cdvHeightResize"></div>';
 
+		elem.dataset.color = expandedCommit.commitElem.dataset.color;
 		elem.innerHTML = isDocked ? html : '<td><div class="cdvHeightResize"></div></td><td colspan="' + (this.getNumColumns() - 1) + '">' + html + '</td>';
 		if (!expandedCommit.loading) this.setCdvDivider();
 		if (!isDocked) this.renderGraph();

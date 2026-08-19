@@ -693,7 +693,7 @@ body.vscode-high-contrast #commitTable tr.commit.findCurrentCommit{
 
 /* Ref labels */
 
-.gitRef{
+.gitRef, .cdvRef{
 	display:inline-block;
 	height:18px;
 	line-height:18px;
@@ -713,7 +713,7 @@ body.vscode-high-contrast #commitTable tr.commit.findCurrentCommit{
 .gitRef.active .gitRefName{
 	font-weight:bold;
 }
-.gitRef > svg{
+.gitRef > svg, .cdvRef > svg{
 	background-color:var(--git-graph-color);
 	fill:var(--vscode-editor-background);
 	width:14px;
@@ -722,7 +722,7 @@ body.vscode-high-contrast #commitTable tr.commit.findCurrentCommit{
 	vertical-align:top;
 }
 
-.gitRefName, .gitRefHeadRemote{
+.gitRefName, .gitRefHeadRemote, .cdvRefName{
 	display:inline-block;
 	height:18px;
 	line-height:18px;

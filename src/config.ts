@@ -185,6 +185,7 @@ class Config {
 				reinstateIndex: !!this.config.get('dialog.applyStash.reinstateIndex', false)
 			},
 			cherryPick: {
+				allowEmpty: !!this.config.get('dialog.cherryPick.allowEmpty', false),
 				noCommit: !!this.config.get('dialog.cherryPick.noCommit', false),
 				recordOrigin: !!this.config.get('dialog.cherryPick.recordOrigin', false)
 			},

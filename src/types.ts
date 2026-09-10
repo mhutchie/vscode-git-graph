@@ -462,6 +462,7 @@ export interface DialogDefaults {
 		readonly reinstateIndex: boolean
 	};
 	readonly cherryPick: {
+		readonly allowEmpty: boolean,
 		readonly noCommit: boolean,
 		readonly recordOrigin: boolean
 	};
@@ -661,6 +662,7 @@ export interface ResponseCheckoutCommit extends ResponseWithErrorInfo {
 
 export interface RequestCherrypickCommit extends RepoRequest {
 	readonly command: 'cherrypickCommit';
+	readonly allowEmpty: boolean;
 	readonly commitHash: string;
 	readonly parentIndex: number;
 	readonly recordOrigin: boolean;

@@ -845,12 +845,44 @@ describe('GitGraphView', () => {
 					commitHash: '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b',
 					parentIndex: 1,
 					recordOrigin: true,
-					noCommit: false
+					noCommit: false,
+					allowEmpty: false
 				});
 
 				// Assert
 				await waitForExpect(() => {
-					expect(spyOnCherrypickCommit).toHaveBeenCalledWith('/path/to/repo', '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b', 1, true, false);
+					expect(spyOnCherrypickCommit).toHaveBeenCalledWith('/path/to/repo', '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b', 1, true, false, false);
+					expect(spyOnViewScm).not.toHaveBeenCalled();
+					expect(messages).toStrictEqual([
+						{
+							command: 'cherrypickCommit',
+							errors: [cherrypickCommitResolvedValue]
+						}
+					]);
+				});
+			});
+
+			it('Should forward the option to allow empty commits', async () => {
+				// Setup
+				const cherrypickCommitResolvedValue = null;
+				const spyOnCherrypickCommit = jest.spyOn(dataSource, 'cherrypickCommit');
+				const spyOnViewScm = jest.spyOn(utils, 'viewScm');
+				spyOnCherrypickCommit.mockResolvedValueOnce(cherrypickCommitResolvedValue);
+
+				// Run
+				onDidReceiveMessage({
+					command: 'cherrypickCommit',
+					repo: '/path/to/repo',
+					commitHash: '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b',
+					parentIndex: 1,
+					recordOrigin: true,
+					noCommit: false,
+					allowEmpty: true
+				});
+
+				// Assert
+				await waitForExpect(() => {
+					expect(spyOnCherrypickCommit).toHaveBeenCalledWith('/path/to/repo', '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b', 1, true, false, true);
 					expect(spyOnViewScm).not.toHaveBeenCalled();
 					expect(messages).toStrictEqual([
 						{
@@ -877,12 +909,13 @@ describe('GitGraphView', () => {
 					commitHash: '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b',
 					parentIndex: 1,
 					recordOrigin: false,
-					noCommit: true
+					noCommit: true,
+					allowEmpty: false
 				});
 
 				// Assert
 				await waitForExpect(() => {
-					expect(spyOnCherrypickCommit).toHaveBeenCalledWith('/path/to/repo', '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b', 1, false, true);
+					expect(spyOnCherrypickCommit).toHaveBeenCalledWith('/path/to/repo', '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b', 1, false, true, false);
 					expect(spyOnViewScm).toHaveBeenCalledWith();
 					expect(messages).toStrictEqual([
 						{
@@ -907,12 +940,13 @@ describe('GitGraphView', () => {
 					commitHash: '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b',
 					parentIndex: 1,
 					recordOrigin: false,
-					noCommit: true
+					noCommit: true,
+					allowEmpty: false
 				});
 
 				// Assert
 				await waitForExpect(() => {
-					expect(spyOnCherrypickCommit).toHaveBeenCalledWith('/path/to/repo', '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b', 1, false, true);
+					expect(spyOnCherrypickCommit).toHaveBeenCalledWith('/path/to/repo', '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b', 1, false, true, false);
 					expect(spyOnViewScm).not.toHaveBeenCalled();
 					expect(messages).toStrictEqual([
 						{

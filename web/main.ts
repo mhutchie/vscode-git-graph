@@ -1155,6 +1155,11 @@ class GitGraphView {
 						name: 'No Commit',
 						value: this.config.dialogDefaults.cherryPick.noCommit,
 						info: 'Cherry picked changes will be staged but not committed, so that you can select and commit specific parts of this commit.'
+					}, {
+						type: DialogInputType.Checkbox,
+						name: 'Allow Empty Commits',
+						value: this.config.dialogDefaults.cherryPick.allowEmpty,
+						info: 'Preserve commits that are already empty or become empty because their changes are already present. Has no effect when No Commit is selected.'
 					});
 
 					dialog.showForm('Are you sure you want to cherry pick commit <b><i>' + abbrevCommit(hash) + '</i></b>?', inputs, 'Yes, cherry pick', (values) => {
@@ -1165,7 +1170,8 @@ class GitGraphView {
 							commitHash: hash,
 							parentIndex: parentIndex,
 							recordOrigin: <boolean>values[0],
-							noCommit: <boolean>values[1]
+							noCommit: <boolean>values[1],
+							allowEmpty: <boolean>values[2]
 						}, 'Cherry picking Commit');
 					}, target);
 				}

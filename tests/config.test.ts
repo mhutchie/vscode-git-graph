@@ -848,6 +848,7 @@ describe('Config', () => {
 			[
 				'dialog.addTag.pushToRemote',
 				'dialog.applyStash.reinstateIndex',
+				'dialog.cherryPick.allowEmpty',
 				'dialog.cherryPick.noCommit',
 				'dialog.cherryPick.recordOrigin',
 				'dialog.createBranch.checkOut',
@@ -873,6 +874,7 @@ describe('Config', () => {
 			expect(workspaceConfiguration.get).toBeCalledWith('dialog.addTag.pushToRemote', false);
 			expect(workspaceConfiguration.get).toBeCalledWith('dialog.addTag.type', 'Annotated');
 			expect(workspaceConfiguration.get).toBeCalledWith('dialog.applyStash.reinstateIndex', false);
+			expect(workspaceConfiguration.get).toBeCalledWith('dialog.cherryPick.allowEmpty', false);
 			expect(workspaceConfiguration.get).toBeCalledWith('dialog.cherryPick.noCommit', false);
 			expect(workspaceConfiguration.get).toBeCalledWith('dialog.cherryPick.recordOrigin', false);
 			expect(workspaceConfiguration.get).toBeCalledWith('dialog.createBranch.checkOut', false);
@@ -901,6 +903,7 @@ describe('Config', () => {
 					reinstateIndex: true
 				},
 				cherryPick: {
+					allowEmpty: true,
 					noCommit: true,
 					recordOrigin: true
 				},
@@ -953,6 +956,7 @@ describe('Config', () => {
 			[
 				'dialog.addTag.pushToRemote',
 				'dialog.applyStash.reinstateIndex',
+				'dialog.cherryPick.allowEmpty',
 				'dialog.cherryPick.noCommit',
 				'dialog.cherryPick.recordOrigin',
 				'dialog.createBranch.checkOut',
@@ -978,6 +982,7 @@ describe('Config', () => {
 			expect(workspaceConfiguration.get).toBeCalledWith('dialog.addTag.pushToRemote', false);
 			expect(workspaceConfiguration.get).toBeCalledWith('dialog.addTag.type', 'Annotated');
 			expect(workspaceConfiguration.get).toBeCalledWith('dialog.applyStash.reinstateIndex', false);
+			expect(workspaceConfiguration.get).toBeCalledWith('dialog.cherryPick.allowEmpty', false);
 			expect(workspaceConfiguration.get).toBeCalledWith('dialog.cherryPick.noCommit', false);
 			expect(workspaceConfiguration.get).toBeCalledWith('dialog.cherryPick.recordOrigin', false);
 			expect(workspaceConfiguration.get).toBeCalledWith('dialog.createBranch.checkOut', false);
@@ -1006,6 +1011,7 @@ describe('Config', () => {
 					reinstateIndex: false
 				},
 				cherryPick: {
+					allowEmpty: false,
 					noCommit: false,
 					recordOrigin: false
 				},
@@ -1058,6 +1064,7 @@ describe('Config', () => {
 			[
 				'dialog.addTag.pushToRemote',
 				'dialog.applyStash.reinstateIndex',
+				'dialog.cherryPick.allowEmpty',
 				'dialog.cherryPick.noCommit',
 				'dialog.cherryPick.recordOrigin',
 				'dialog.createBranch.checkOut',
@@ -1083,6 +1090,7 @@ describe('Config', () => {
 			expect(workspaceConfiguration.get).toBeCalledWith('dialog.addTag.pushToRemote', false);
 			expect(workspaceConfiguration.get).toBeCalledWith('dialog.addTag.type', 'Annotated');
 			expect(workspaceConfiguration.get).toBeCalledWith('dialog.applyStash.reinstateIndex', false);
+			expect(workspaceConfiguration.get).toBeCalledWith('dialog.cherryPick.allowEmpty', false);
 			expect(workspaceConfiguration.get).toBeCalledWith('dialog.cherryPick.noCommit', false);
 			expect(workspaceConfiguration.get).toBeCalledWith('dialog.cherryPick.recordOrigin', false);
 			expect(workspaceConfiguration.get).toBeCalledWith('dialog.createBranch.checkOut', false);
@@ -1111,6 +1119,7 @@ describe('Config', () => {
 					reinstateIndex: true
 				},
 				cherryPick: {
+					allowEmpty: true,
 					noCommit: true,
 					recordOrigin: true
 				},
@@ -1163,6 +1172,7 @@ describe('Config', () => {
 			[
 				'dialog.addTag.pushToRemote',
 				'dialog.applyStash.reinstateIndex',
+				'dialog.cherryPick.allowEmpty',
 				'dialog.cherryPick.noCommit',
 				'dialog.cherryPick.recordOrigin',
 				'dialog.createBranch.checkOut',
@@ -1188,6 +1198,7 @@ describe('Config', () => {
 			expect(workspaceConfiguration.get).toBeCalledWith('dialog.addTag.pushToRemote', false);
 			expect(workspaceConfiguration.get).toBeCalledWith('dialog.addTag.type', 'Annotated');
 			expect(workspaceConfiguration.get).toBeCalledWith('dialog.applyStash.reinstateIndex', false);
+			expect(workspaceConfiguration.get).toBeCalledWith('dialog.cherryPick.allowEmpty', false);
 			expect(workspaceConfiguration.get).toBeCalledWith('dialog.cherryPick.noCommit', false);
 			expect(workspaceConfiguration.get).toBeCalledWith('dialog.cherryPick.recordOrigin', false);
 			expect(workspaceConfiguration.get).toBeCalledWith('dialog.createBranch.checkOut', false);
@@ -1216,6 +1227,7 @@ describe('Config', () => {
 					reinstateIndex: false
 				},
 				cherryPick: {
+					allowEmpty: false,
 					noCommit: false,
 					recordOrigin: false
 				},
@@ -1278,6 +1290,7 @@ describe('Config', () => {
 			expect(workspaceConfiguration.get).toBeCalledWith('dialog.addTag.pushToRemote', false);
 			expect(workspaceConfiguration.get).toBeCalledWith('dialog.addTag.type', 'Annotated');
 			expect(workspaceConfiguration.get).toBeCalledWith('dialog.applyStash.reinstateIndex', false);
+			expect(workspaceConfiguration.get).toBeCalledWith('dialog.cherryPick.allowEmpty', false);
 			expect(workspaceConfiguration.get).toBeCalledWith('dialog.cherryPick.noCommit', false);
 			expect(workspaceConfiguration.get).toBeCalledWith('dialog.cherryPick.recordOrigin', false);
 			expect(workspaceConfiguration.get).toBeCalledWith('dialog.createBranch.checkOut', false);
@@ -1306,6 +1319,7 @@ describe('Config', () => {
 					reinstateIndex: false
 				},
 				cherryPick: {
+					allowEmpty: false,
 					noCommit: false,
 					recordOrigin: false
 				},
@@ -1361,6 +1375,7 @@ describe('Config', () => {
 			expect(workspaceConfiguration.get).toBeCalledWith('dialog.addTag.pushToRemote', false);
 			expect(workspaceConfiguration.get).toBeCalledWith('dialog.addTag.type', 'Annotated');
 			expect(workspaceConfiguration.get).toBeCalledWith('dialog.applyStash.reinstateIndex', false);
+			expect(workspaceConfiguration.get).toBeCalledWith('dialog.cherryPick.allowEmpty', false);
 			expect(workspaceConfiguration.get).toBeCalledWith('dialog.cherryPick.noCommit', false);
 			expect(workspaceConfiguration.get).toBeCalledWith('dialog.cherryPick.recordOrigin', false);
 			expect(workspaceConfiguration.get).toBeCalledWith('dialog.createBranch.checkOut', false);
@@ -1389,6 +1404,7 @@ describe('Config', () => {
 					reinstateIndex: false
 				},
 				cherryPick: {
+					allowEmpty: false,
 					noCommit: false,
 					recordOrigin: false
 				},

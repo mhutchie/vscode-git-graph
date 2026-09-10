@@ -222,7 +222,7 @@ export class GitGraphView extends Disposable {
 				});
 				break;
 			case 'cherrypickCommit':
-				errorInfos = [await this.dataSource.cherrypickCommit(msg.repo, msg.commitHash, msg.parentIndex, msg.recordOrigin, msg.noCommit)];
+				errorInfos = [await this.dataSource.cherrypickCommit(msg.repo, msg.commitHash, msg.parentIndex, msg.recordOrigin, msg.noCommit, msg.allowEmpty)];
 				if (errorInfos[0] === null && msg.noCommit) {
 					errorInfos.push(await viewScm());
 				}

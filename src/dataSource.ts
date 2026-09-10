@@ -1057,10 +1057,14 @@ export class DataSource extends Disposable {
 	 * @param parentIndex The parent index if the commit is a merge.
 	 * @param recordOrigin Is `-x` enabled.
 	 * @param noCommit Is `--no-commit` enabled.
+	 * @param allowEmpty Preserve initially empty commits and commits that become empty.
 	 * @returns The ErrorInfo from the executed command.
 	 */
-	public cherrypickCommit(repo: string, commitHash: string, parentIndex: number, recordOrigin: boolean, noCommit: boolean) {
+	public cherrypickCommit(repo: string, commitHash: string, parentIndex: number, recordOrigin: boolean, noCommit: boolean, allowEmpty: boolean) {
 		const args = ['cherry-pick'];
+		if (allowEmpty && !noCommit) {
+			args.push('--keep-redundant-commits');
+		}
 		if (noCommit) {
 			args.push('--no-commit');
 		}

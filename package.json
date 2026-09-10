@@ -561,6 +561,11 @@
 					"default": false,
 					"description": "Default state of the \"Reinstate Index\" checkbox."
 				},
+				"git-graph.dialog.cherryPick.allowEmpty": {
+					"type": "boolean",
+					"default": false,
+					"description": "Default state of the \"Allow Empty Commits\" checkbox."
+				},
 				"git-graph.dialog.cherryPick.noCommit": {
 					"type": "boolean",
 					"default": false,

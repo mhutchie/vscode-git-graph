@@ -89,6 +89,7 @@ A summary of the Git Graph extension settings are:
 * **Default Column Visibility**: An object specifying the default visibility of the Date, Author & Commit columns. Example: `{"Date": true, "Author": true, "Commit": true}`
 * **Dialog > \***: Set the default options on the following dialogs: Add Tag, Apply Stash, Cherry Pick, Create Branch, Delete Branch, Fetch into Local Branch, Fetch Remote, Merge, Pop Stash, Pull Branch, Rebase, Reset, and Stash Uncommitted Changes
 * **Enhanced Accessibility**: Visual file change A|M|D|R|U indicators in the Commit Details View for users with colour blindness. In the future, this setting will enable any additional accessibility related features of Git Graph that aren't enabled by default.
+* **Exclude Branch Glob Patterns**: An array of branch names or glob patterns to exclude when showing all branches (e.g. `wip/*`, or `remotes/origin/wip/*` for remote-tracking branches only). Excluded branches can be temporarily shown using the "Show Excluded Branches" checkbox on the Control Bar, whose last state is remembered.
 * **File Encoding**: The character set encoding used when retrieving a specific version of repository files (e.g. in the Diff View). A list of all supported encodings can be found [here](https://github.com/ashtuchkin/iconv-lite/wiki/Supported-Encodings).
 * **Graph**:
     * **Colours**: Specifies the colours used on the graph.

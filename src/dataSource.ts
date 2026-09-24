@@ -158,13 +158,14 @@ export class DataSource extends Disposable {
 	 * @param commitOrdering The order for commits to be returned.
 	 * @param remotes An array of known remotes.
 	 * @param hideRemotes An array of hidden remotes.
+	 * @param excludeBranches Should the branches matching `git-graph.excludeBranchGlobPatterns` be excluded (only applies when showing all branches).
 	 * @param stashes An array of all stashes in the repository.
 	 * @returns The commits in the repository.
 	 */
-	public getCommits(repo: string, branches: ReadonlyArray<string> | null, maxCommits: number, showTags: boolean, showRemoteBranches: boolean, includeCommitsMentionedByReflogs: boolean, onlyFollowFirstParent: boolean, commitOrdering: CommitOrdering, remotes: ReadonlyArray<string>, hideRemotes: ReadonlyArray<string>, stashes: ReadonlyArray<GitStash>): Promise<GitCommitData> {
+	public getCommits(repo: string, branches: ReadonlyArray<string> | null, maxCommits: number, showTags: boolean, showRemoteBranches: boolean, includeCommitsMentionedByReflogs: boolean, onlyFollowFirstParent: boolean, commitOrdering: CommitOrdering, remotes: ReadonlyArray<string>, hideRemotes: ReadonlyArray<string>, excludeBranches: boolean, stashes: ReadonlyArray<GitStash>): Promise<GitCommitData> {
 		const config = getConfig();
 		return Promise.all([
-			this.getLog(repo, branches, maxCommits + 1, showTags && config.showCommitsOnlyReferencedByTags, showRemoteBranches, includeCommitsMentionedByReflogs, onlyFollowFirstParent, commitOrdering, remotes, hideRemotes, stashes),
+			this.getLog(repo, branches, maxCommits + 1, showTags && config.showCommitsOnlyReferencedByTags, showRemoteBranches, includeCommitsMentionedByReflogs, onlyFollowFirstParent, commitOrdering, remotes, hideRemotes, excludeBranches ? config.excludeBranchGlobPatterns : [], stashes),
 			this.getRefs(repo, showRemoteBranches, config.showRemoteHeads, hideRemotes).then((refData: GitRefData) => refData, (errorMessage: string) => errorMessage)
 		]).then(async (results) => {
 			let commits: GitCommitRecord[] = results[0], refData: GitRefData | string = results[1], i;
@@ -1493,10 +1494,11 @@ export class DataSource extends Disposable {
 	 * @param order The order for commits to be returned.
 	 * @param remotes An array of the known remotes.
 	 * @param hideRemotes An array of hidden remotes.
+	 * @param excludeBranches An array of branch names / glob patterns to exclude (only applies when showing all branches).
 	 * @param stashes An array of all stashes in the repository.
 	 * @returns An array of commits.
 	 */
-	private getLog(repo: string, branches: ReadonlyArray<string> | null, num: number, includeTags: boolean, includeRemotes: boolean, includeCommitsMentionedByReflogs: boolean, onlyFollowFirstParent: boolean, order: CommitOrdering, remotes: ReadonlyArray<string>, hideRemotes: ReadonlyArray<string>, stashes: ReadonlyArray<GitStash>) {
+	private getLog(repo: string, branches: ReadonlyArray<string> | null, num: number, includeTags: boolean, includeRemotes: boolean, includeCommitsMentionedByReflogs: boolean, onlyFollowFirstParent: boolean, order: CommitOrdering, remotes: ReadonlyArray<string>, hideRemotes: ReadonlyArray<string>, excludeBranches: ReadonlyArray<string>, stashes: ReadonlyArray<GitStash>) {
 		const args = ['-c', 'log.showSignature=false', 'log', '--max-count=' + num, '--format=' + this.gitFormatLog, '--' + order + '-order'];
 		if (onlyFollowFirstParent) {
 			args.push('--first-parent');
@@ -1507,14 +1509,28 @@ export class DataSource extends Disposable {
 			}
 		} else {
 			// Show All
+			// Patterns are relative to refs/heads/ & refs/remotes/. Git clears the exclusions after each --branches / --remotes / --glob.
+			const excludeHeads: string[] = [], excludeRemotes: string[] = [];
+			excludeBranches.forEach((pattern) => {
+				if (pattern.startsWith('remotes/')) {
+					excludeRemotes.push(pattern.substring(8));
+				} else {
+					excludeHeads.push(pattern);
+					excludeRemotes.push('*/' + pattern);
+				}
+			});
+
+			excludeHeads.forEach((pattern) => args.push('--exclude=' + pattern));
 			args.push('--branches');
 			if (includeTags) args.push('--tags');
 			if (includeCommitsMentionedByReflogs) args.push('--reflog');
 			if (includeRemotes) {
 				if (hideRemotes.length === 0) {
+					excludeRemotes.forEach((pattern) => args.push('--exclude=' + pattern));
 					args.push('--remotes');
 				} else {
 					remotes.filter((remote) => !hideRemotes.includes(remote)).forEach((remote) => {
+						excludeRemotes.forEach((pattern) => args.push('--exclude=refs/remotes/' + pattern));
 						args.push('--glob=refs/remotes/' + remote);
 					});
 				}

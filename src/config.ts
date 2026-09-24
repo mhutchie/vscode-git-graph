@@ -258,6 +258,16 @@ class Config {
 	}
 
 	/**
+	 * Get the value of the `git-graph.excludeBranchGlobPatterns` Extension Setting.
+	 */
+	get excludeBranchGlobPatterns(): string[] {
+		const patterns = this.config.get('excludeBranchGlobPatterns', <any[]>[]);
+		return Array.isArray(patterns)
+			? patterns.filter((pattern) => typeof pattern === 'string' && pattern !== '')
+			: [];
+	}
+
+	/**
 	 * Get the value of the `git-graph.fileEncoding` Extension Setting.
 	 */
 	get fileEncoding() {

@@ -790,7 +790,7 @@ body.tagLabelsRightAligned .gitRef.tag{
 	user-select:none;
 }
 
-#repoControl, #branchControl, #showRemoteBranchesControl{
+#repoControl, #branchControl, #showRemoteBranchesControl, #showExcludedBranchesControl{
 	display:inline-block;
 	white-space:nowrap;
 	margin:0 10px;
@@ -798,7 +798,7 @@ body.tagLabelsRightAligned .gitRef.tag{
 #repoDropdown, #branchDropdown{
 	margin-left:3px;
 }
-#showRemoteBranchesControl > .customCheckbox{
+#showRemoteBranchesControl > .customCheckbox, #showExcludedBranchesControl > .customCheckbox{
 	margin-right:6px;
 }
 

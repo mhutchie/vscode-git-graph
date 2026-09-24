@@ -1662,6 +1662,41 @@ describe('Config', () => {
 
 	describe('enhancedAccessibility', testBooleanExtensionSetting('enhancedAccessibility', 'enhancedAccessibility', false));
 
+	describe('excludeBranchGlobPatterns', () => {
+		it('Should return a filtered array of patterns based on the configuration value', () => {
+			// Setup
+			vscode.mockExtensionSettingReturnValue('excludeBranchGlobPatterns', ['wip/*', 5, '', 'remotes/origin/old']);
+
+			// Run
+			const value = config.excludeBranchGlobPatterns;
+
+			// Assert
+			expect(workspaceConfiguration.get).toBeCalledWith('excludeBranchGlobPatterns', []);
+			expect(value).toStrictEqual(['wip/*', 'remotes/origin/old']);
+		});
+
+		it('Should return the default value ([]) when the configuration value is invalid', () => {
+			// Setup
+			vscode.mockExtensionSettingReturnValue('excludeBranchGlobPatterns', 5);
+
+			// Run
+			const value = config.excludeBranchGlobPatterns;
+
+			// Assert
+			expect(workspaceConfiguration.get).toBeCalledWith('excludeBranchGlobPatterns', []);
+			expect(value).toStrictEqual([]);
+		});
+
+		it('Should return the default value ([]) when the configuration value is not set', () => {
+			// Run
+			const value = config.excludeBranchGlobPatterns;
+
+			// Assert
+			expect(workspaceConfiguration.get).toBeCalledWith('excludeBranchGlobPatterns', []);
+			expect(value).toStrictEqual([]);
+		});
+	});
+
 	describe('fileEncoding', () => {
 		it('Should return the configured value', () => {
 			// Setup

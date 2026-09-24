@@ -715,6 +715,15 @@
 					"default": false,
 					"description": "Visual file change A|M|D|R|U indicators in the Commit Details View for users with colour blindness. In the future, this setting will enable any additional accessibility related features of Git Graph that aren't enabled by default."
 				},
+				"git-graph.excludeBranchGlobPatterns": {
+					"type": "array",
+					"items": {
+						"type": "string",
+						"description": "A branch name or glob pattern (e.g. \"wip/*\"), or a remote-tracking branch name or glob pattern prefixed with \"remotes/\" (e.g. \"remotes/origin/wip/*\")."
+					},
+					"default": [],
+					"markdownDescription": "An array of branch names or glob patterns to exclude from the Git Graph View when showing all branches. The excluded branches can be temporarily shown using the \"Show Excluded Branches\" checkbox on the Git Graph View's Control Bar (only visible when this setting is not empty). Each entry can be: a branch name or glob pattern (e.g. `wip/*`), which excludes matching local branches and the matching remote-tracking branches of all remotes; or a remote-tracking branch name or glob pattern prefixed with \"remotes/\" (e.g. `remotes/origin/wip/*`), which only excludes matching remote-tracking branches. Commits that are also reachable from a non-excluded branch or HEAD are still shown. Default: [] (no branches are excluded)"
+				},
 				"git-graph.fileEncoding": {
 					"type": "string",
 					"default": "utf8",

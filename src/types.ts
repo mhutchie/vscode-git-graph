@@ -242,6 +242,7 @@ export interface GitGraphViewConfig {
 	readonly defaultColumnVisibility: DefaultColumnVisibility;
 	readonly dialogDefaults: DialogDefaults;
 	readonly enhancedAccessibility: boolean;
+	readonly excludeBranchGlobPatterns: ReadonlyArray<string>;
 	readonly fetchAndPrune: boolean;
 	readonly fetchAndPruneTags: boolean;
 	readonly fetchAvatars: boolean;
@@ -266,6 +267,7 @@ export interface GitGraphViewGlobalState {
 	alwaysAcceptCheckoutCommit: boolean;
 	issueLinkingConfig: IssueLinkingConfig | null;
 	pushTagSkipRemoteCheck: boolean;
+	showExcludedBranches: boolean;
 }
 
 export interface GitGraphViewWorkspaceState {
@@ -910,6 +912,7 @@ export interface RequestLoadCommits extends RepoRequest {
 	readonly commitOrdering: CommitOrdering;
 	readonly remotes: ReadonlyArray<string>;
 	readonly hideRemotes: ReadonlyArray<string>;
+	readonly excludeBranches: boolean;
 	readonly stashes: ReadonlyArray<GitStash>;
 }
 export interface ResponseLoadCommits extends ResponseWithErrorInfo {

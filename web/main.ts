@@ -51,6 +51,7 @@ class GitGraphView {
 	private readonly tableElem: HTMLElement;
 	private readonly footerElem: HTMLElement;
 	private readonly showRemoteBranchesElem: HTMLInputElement;
+	private readonly showExcludedBranchesElem: HTMLInputElement;
 	private readonly refreshBtnElem: HTMLElement;
 	private readonly scrollShadowElem: HTMLElement;
 
@@ -96,6 +97,18 @@ class GitGraphView {
 			this.saveRepoStateValue(this.currentRepo, 'showRemoteBranchesV2', this.showRemoteBranchesElem.checked ? GG.BooleanOverride.Enabled : GG.BooleanOverride.Disabled);
 			this.refresh(true);
 		});
+
+		this.showExcludedBranchesElem = <HTMLInputElement>document.getElementById('showExcludedBranchesCheckbox')!;
+		this.showExcludedBranchesElem.checked = globalState.showExcludedBranches;
+		this.showExcludedBranchesElem.addEventListener('change', () => {
+			updateGlobalViewState('showExcludedBranches', this.showExcludedBranchesElem.checked);
+			this.refresh(true);
+		});
+		if (this.config.excludeBranchGlobPatterns.length > 0) {
+			document.getElementById('showExcludedBranchesControl')!.title = 'Show the following branches, which are otherwise excluded when showing all branches: ' + this.config.excludeBranchGlobPatterns.join(', ');
+		} else {
+			document.getElementById('showExcludedBranchesControl')!.style.display = 'none';
+		}
 
 		this.refreshBtnElem = document.getElementById('refreshBtn')!;
 		this.refreshBtnElem.addEventListener('click', () => {
@@ -617,6 +630,7 @@ class GitGraphView {
 			commitOrdering: getCommitOrdering(repoState.commitOrdering),
 			remotes: this.gitRemotes,
 			hideRemotes: repoState.hideRemotes,
+			excludeBranches: !this.showExcludedBranchesElem.checked,
 			stashes: this.gitStashes
 		});
 	}

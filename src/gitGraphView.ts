@@ -8,14 +8,14 @@ import { Logger } from './logger';
 import { RepoFileWatcher } from './repoFileWatcher';
 import { RepoManager } from './repoManager';
 import { ErrorInfo, GitConfigLocation, GitGraphViewInitialState, GitPushBranchMode, GitRepoSet, LoadGitGraphViewTo, RequestMessage, ResponseMessage, TabIconColourTheme } from './types';
-import { UNABLE_TO_FIND_GIT_MSG, UNCOMMITTED, archive, copyFilePathToClipboard, copyToClipboard, createPullRequest, getNonce, openExtensionSettings, openExternalUrl, openFile, showErrorMessage, viewDiff, viewDiffWithWorkingFile, viewFileAtRevision, viewScm } from './utils';
+import { UNABLE_TO_FIND_GIT_MSG, UNCOMMITTED, archive, copyFilePathToClipboard, copyToClipboard, createPullRequest, getNonce, getRepoName, openExtensionSettings, openExternalUrl, openFile, showErrorMessage, viewDiff, viewDiffWithWorkingFile, viewFileAtRevision, viewScm } from './utils';
 import { Disposable, toDisposable } from './utils/disposable';
 
 /**
  * Manages the Git Graph View.
  */
 export class GitGraphView extends Disposable {
-	public static currentPanel: GitGraphView | undefined;
+	private static readonly views: GitGraphView[] = []; // All open Git Graph Views, ordered from the most recently active to the least recently active
 
 	private readonly panel: vscode.WebviewPanel;
 	private readonly extensionPath: string;
@@ -28,13 +28,34 @@ export class GitGraphView extends Disposable {
 	private isGraphViewLoaded: boolean = false;
 	private isPanelVisible: boolean = true;
 	private currentRepo: string | null = null;
+	private displayedRepo: string | null = null; // The repository displayed in this view (unlike currentRepo, it is retained while the view is hidden)
 	private loadViewTo: LoadGitGraphViewTo = null; // Is used by the next call to getHtmlForWebview, and is then reset to null
 
 	private loadRepoInfoRefreshId: number = 0;
 	private loadCommitsRefreshId: number = 0;
 
 	/**
-	 * If a Git Graph View already exists, show and update it. Otherwise, create a Git Graph View.
+	 * Get the most recently active Git Graph View (if one exists).
+	 */
+	public static get currentPanel(): GitGraphView | undefined {
+		return GitGraphView.views.length > 0 ? GitGraphView.views[0] : undefined;
+	}
+
+	/**
+	 * Get all of the open Git Graph Views, ordered from the most recently active to the least recently active.
+	 */
+	public static get openViews(): ReadonlyArray<GitGraphView> {
+		return GitGraphView.views.slice();
+	}
+
+	/**
+	 * If a suitable Git Graph View already exists, show and update it. Otherwise, create a Git Graph View.
+	 *
+	 * When the Extension Setting `git-graph.allowMultipleTabs` is disabled, the single Git Graph View is always reused.
+	 * When it is enabled:
+	 * - If `openInNewTab` is TRUE, a new Git Graph View is always created.
+	 * - If `loadViewTo` specifies a repository, the Git Graph View displaying it is reused, otherwise a new Git Graph View is created.
+	 * - If `loadViewTo` is NULL, the most recently active Git Graph View is reused.
 	 * @param extensionPath The absolute file path of the directory containing the extension.
 	 * @param dataSource The Git Graph DataSource instance.
 	 * @param extensionState The Git Graph ExtensionState instance.
@@ -42,25 +63,59 @@ export class GitGraphView extends Disposable {
 	 * @param repoManager The Git Graph RepoManager instance.
 	 * @param logger The Git Graph Logger instance.
 	 * @param loadViewTo What to load the view to.
+	 * @param openInNewTab Should a new Git Graph View be created, even if one already exists (only applies when `git-graph.allowMultipleTabs` is enabled).
 	 */
-	public static createOrShow(extensionPath: string, dataSource: DataSource, extensionState: ExtensionState, avatarManager: AvatarManager, repoManager: RepoManager, logger: Logger, loadViewTo: LoadGitGraphViewTo) {
+	public static createOrShow(extensionPath: string, dataSource: DataSource, extensionState: ExtensionState, avatarManager: AvatarManager, repoManager: RepoManager, logger: Logger, loadViewTo: LoadGitGraphViewTo, openInNewTab: boolean = false) {
 		const column = vscode.window.activeTextEditor ? vscode.window.activeTextEditor.viewColumn : undefined;
+		const existingView = GitGraphView.getViewToReuse(loadViewTo, getConfig().allowMultipleTabs, openInNewTab);
 
-		if (GitGraphView.currentPanel) {
-			// If Git Graph panel already exists
-			if (GitGraphView.currentPanel.isPanelVisible) {
+		if (existingView) {
+			// If a suitable Git Graph panel already exists
+			if (existingView.isPanelVisible) {
 				// If the Git Graph panel is visible
 				if (loadViewTo !== null) {
-					GitGraphView.currentPanel.respondLoadRepos(repoManager.getRepos(), loadViewTo);
+					existingView.respondLoadRepos(repoManager.getRepos(), loadViewTo);
 				}
 			} else {
 				// If the Git Graph panel is not visible
-				GitGraphView.currentPanel.loadViewTo = loadViewTo;
+				existingView.loadViewTo = loadViewTo;
 			}
-			GitGraphView.currentPanel.panel.reveal(column);
+			existingView.panel.reveal(column);
+			existingView.markAsMostRecentlyActive();
 		} else {
-			// If Git Graph panel doesn't already exist
-			GitGraphView.currentPanel = new GitGraphView(extensionPath, dataSource, extensionState, avatarManager, repoManager, logger, loadViewTo, column);
+			// If a suitable Git Graph panel doesn't already exist
+			GitGraphView.views.unshift(new GitGraphView(extensionPath, dataSource, extensionState, avatarManager, repoManager, logger, loadViewTo, column));
+		}
+	}
+
+	/**
+	 * Get the existing Git Graph View that should be reused to show the requested repository.
+	 * @param loadViewTo What to load the view to.
+	 * @param allowMultipleTabs The value of the `git-graph.allowMultipleTabs` Extension Setting.
+	 * @param openInNewTab Should a new Git Graph View be created, even if one already exists.
+	 * @returns The Git Graph View to reuse, or `undefined` if a new Git Graph View should be created.
+	 */
+	private static getViewToReuse(loadViewTo: LoadGitGraphViewTo, allowMultipleTabs: boolean, openInNewTab: boolean): GitGraphView | undefined {
+		if (!allowMultipleTabs) {
+			return GitGraphView.currentPanel;
+		} else if (openInNewTab) {
+			return undefined;
+		} else if (loadViewTo === null) {
+			return GitGraphView.currentPanel;
+		} else {
+			const repo = loadViewTo.repo;
+			return GitGraphView.views.find((view) => view.displayedRepo === repo);
+		}
+	}
+
+	/**
+	 * Move this Git Graph View to the front of the list of open Git Graph Views (i.e. make it the most recently active).
+	 */
+	private markAsMostRecentlyActive() {
+		const index = GitGraphView.views.indexOf(this);
+		if (index > 0) {
+			GitGraphView.views.splice(index, 1);
+			GitGraphView.views.unshift(this);
 		}
 	}
 
@@ -84,6 +139,7 @@ export class GitGraphView extends Disposable {
 		this.repoManager = repoManager;
 		this.logger = logger;
 		this.loadViewTo = loadViewTo;
+		this.displayedRepo = loadViewTo !== null ? loadViewTo.repo : null;
 
 		const config = getConfig();
 		this.panel = vscode.window.createWebviewPanel('git-graph', 'Git Graph', column || vscode.ViewColumn.One, {
@@ -102,7 +158,10 @@ export class GitGraphView extends Disposable {
 		this.registerDisposables(
 			// Dispose Git Graph View resources when disposed
 			toDisposable(() => {
-				GitGraphView.currentPanel = undefined;
+				const index = GitGraphView.views.indexOf(this);
+				if (index > -1) {
+					GitGraphView.views.splice(index, 1);
+				}
 				this.repoFileWatcher.stop();
 			}),
 
@@ -111,8 +170,15 @@ export class GitGraphView extends Disposable {
 
 			// Register a callback that is called when the view is shown or hidden
 			this.panel.onDidChangeViewState(() => {
+				if (this.panel.active) {
+					this.markAsMostRecentlyActive();
+				}
 				if (this.panel.visible !== this.isPanelVisible) {
 					if (this.panel.visible) {
+						if (this.loadViewTo === null && this.displayedRepo !== null && getConfig().allowMultipleTabs && typeof this.repoManager.getRepos()[this.displayedRepo] !== 'undefined') {
+							// Ensure the view is restored to the repository it was displaying (instead of the last active repository, which may be displayed in another view)
+							this.loadViewTo = { repo: this.displayedRepo };
+						}
 						this.update();
 					} else {
 						this.currentRepo = null;
@@ -125,7 +191,9 @@ export class GitGraphView extends Disposable {
 			// Subscribe to events triggered when a repository is added or deleted from Git Graph
 			repoManager.onDidChangeRepos((event) => {
 				if (!this.panel.visible) return;
-				const loadViewTo = event.loadRepo !== null ? { repo: event.loadRepo } : null;
+				this.updateTitle();
+				// When multiple Git Graph Views can be open, only the most recently active view is loaded to the requested repository
+				const loadViewTo = event.loadRepo !== null && (!getConfig().allowMultipleTabs || GitGraphView.currentPanel === this) ? { repo: event.loadRepo } : null;
 				if ((event.numRepos === 0 && this.isGraphViewLoaded) || (event.numRepos > 0 && !this.isGraphViewLoaded)) {
 					this.loadViewTo = loadViewTo;
 					this.update();
@@ -435,8 +503,10 @@ export class GitGraphView extends Disposable {
 				});
 				if (msg.repo !== this.currentRepo) {
 					this.currentRepo = msg.repo;
+					this.displayedRepo = msg.repo;
 					this.extensionState.setLastActiveRepo(msg.repo);
 					this.repoFileWatcher.start(msg.repo);
+					this.updateTitle();
 				}
 				break;
 			case 'loadRepos':
@@ -654,7 +724,23 @@ export class GitGraphView extends Disposable {
 	 * Update the HTML document loaded in the Webview.
 	 */
 	private update() {
+		this.updateTitle();
 		this.panel.webview.html = this.getHtmlForWebview();
+	}
+
+	/**
+	 * Update the title of the Webview Panel. When multiple Git Graph Views can be open, the title includes the name of the
+	 * repository displayed in the view, so that the tabs can be distinguished from each other.
+	 */
+	private updateTitle() {
+		let title = 'Git Graph';
+		if (this.displayedRepo !== null && getConfig().allowMultipleTabs) {
+			const repoState = this.repoManager.getRepos()[this.displayedRepo];
+			title += ': ' + (repoState && repoState.name || getRepoName(this.displayedRepo));
+		}
+		if (this.panel.title !== title) {
+			this.panel.title = title;
+		}
 	}
 
 	/**

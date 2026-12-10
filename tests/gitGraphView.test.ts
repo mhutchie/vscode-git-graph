@@ -79,9 +79,7 @@ describe('GitGraphView', () => {
 	});
 
 	afterEach(() => {
-		if (GitGraphView.currentPanel) {
-			GitGraphView.currentPanel.dispose();
-		}
+		GitGraphView.openViews.forEach((view) => view.dispose());
 	});
 
 	describe('WebviewPanel Construction', () => {
@@ -462,6 +460,336 @@ describe('GitGraphView', () => {
 
 				// Assert
 				expect(mockedWebviewPanel.mocks.messages).toHaveLength(0);
+			});
+		});
+	});
+
+	describe('Multiple Tabs (git-graph.allowMultipleTabs)', () => {
+		const multiRepos = {
+			'/path/to/repo1': mockRepoState({ name: null, workspaceFolderIndex: 0 }),
+			'/path/to/repo2': mockRepoState({ name: 'Custom Name', workspaceFolderIndex: 1 })
+		};
+		const openView = (loadViewTo: { repo: string } | null, openInNewTab?: boolean) => {
+			GitGraphView.createOrShow('/path/to/extension', dataSource, extensionState, avatarManager, repoManager, logger, loadViewTo, openInNewTab);
+		};
+		const setPanelActive = (i: number, active: boolean) => {
+			const mockedWebviewPanel = vscode.getMockedWebviewPanel(i);
+			Object.assign(mockedWebviewPanel.panel, { active: active });
+			mockedWebviewPanel.mocks.panel.onDidChangeViewState({ webviewPanel: mockedWebviewPanel.panel });
+		};
+
+		beforeEach(() => {
+			vscode.mockExtensionSettingReturnValue('allowMultipleTabs', true);
+			spyOnGetRepos.mockReturnValue(multiRepos);
+		});
+
+		afterEach(() => {
+			spyOnGetRepos.mockReturnValue({ '/path/to/repo': mockRepoState() });
+		});
+
+		describe('Setting Disabled', () => {
+			beforeEach(() => {
+				vscode.mockExtensionSettingReturnValue('allowMultipleTabs', false);
+			});
+
+			it('Should reuse the single Git Graph View for different repositories', () => {
+				// Run
+				openView({ repo: '/path/to/repo1' });
+				openView({ repo: '/path/to/repo2' });
+
+				// Assert
+				expect(vscode.window.createWebviewPanel).toHaveBeenCalledTimes(1);
+				expect(GitGraphView.openViews).toHaveLength(1);
+				expect(vscode.getMockedWebviewPanel(0).panel.title).toBe('Git Graph');
+			});
+
+			it('Shouldn\'t override the repository loaded when the view becomes visible again', () => {
+				// Setup
+				openView({ repo: '/path/to/repo1' });
+				const mockedWebviewPanel = vscode.getMockedWebviewPanel(0);
+				mockedWebviewPanel.mocks.panel.setVisibility(false);
+				mockedWebviewPanel.panel.webview.html = '';
+
+				// Run
+				mockedWebviewPanel.mocks.panel.setVisibility(true);
+
+				// Assert
+				expect(mockedWebviewPanel.panel.webview.html).toContain('"loadViewTo":null');
+			});
+
+			it('Should reuse the single Git Graph View, even when requested to open in a new tab', () => {
+				// Run
+				openView({ repo: '/path/to/repo1' });
+				openView({ repo: '/path/to/repo1' }, true);
+
+				// Assert
+				expect(vscode.window.createWebviewPanel).toHaveBeenCalledTimes(1);
+				expect(vscode.getMockedWebviewPanel(0).panel.reveal).toHaveBeenCalledTimes(1);
+			});
+		});
+
+		describe('Setting Enabled', () => {
+			it('Should create a separate Git Graph View for each repository, titled with the repository name', () => {
+				// Run
+				openView({ repo: '/path/to/repo1' });
+				openView({ repo: '/path/to/repo2' });
+
+				// Assert
+				expect(vscode.window.createWebviewPanel).toHaveBeenCalledTimes(2);
+				expect(GitGraphView.openViews).toHaveLength(2);
+				expect(vscode.getMockedWebviewPanel(0).panel.title).toBe('Git Graph: repo1');
+				expect(vscode.getMockedWebviewPanel(1).panel.title).toBe('Git Graph: Custom Name');
+				expect(vscode.getMockedWebviewPanel(0).panel.webview.html).toContain('"loadViewTo":{"repo":"/path/to/repo1"}');
+				expect(vscode.getMockedWebviewPanel(1).panel.webview.html).toContain('"loadViewTo":{"repo":"/path/to/repo2"}');
+			});
+
+			it('Should reveal the Git Graph View already displaying the requested repository', () => {
+				// Setup
+				openView({ repo: '/path/to/repo1' });
+				openView({ repo: '/path/to/repo2' });
+
+				// Run
+				openView({ repo: '/path/to/repo1', commitDetails: { commitHash: '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b', compareWithHash: null } } as any);
+
+				// Assert
+				const mockedWebviewPanel1 = vscode.getMockedWebviewPanel(0), mockedWebviewPanel2 = vscode.getMockedWebviewPanel(1);
+				expect(vscode.window.createWebviewPanel).toHaveBeenCalledTimes(2);
+				expect(mockedWebviewPanel1.panel.reveal).toHaveBeenCalledTimes(1);
+				expect(mockedWebviewPanel2.panel.reveal).not.toHaveBeenCalled();
+				expect(mockedWebviewPanel1.mocks.messages).toStrictEqual([
+					{
+						command: 'loadRepos',
+						lastActiveRepo: null,
+						loadViewTo: { repo: '/path/to/repo1', commitDetails: { commitHash: '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b', compareWithHash: null } },
+						repos: multiRepos
+					}
+				]);
+				expect(GitGraphView.currentPanel!['panel']).toBe(mockedWebviewPanel1.panel);
+			});
+
+			it('Should reveal the hidden Git Graph View already displaying the requested repository', () => {
+				// Setup
+				openView({ repo: '/path/to/repo1' });
+				openView({ repo: '/path/to/repo2' });
+				const mockedWebviewPanel1 = vscode.getMockedWebviewPanel(0);
+				mockedWebviewPanel1.mocks.panel.setVisibility(false);
+
+				// Run
+				openView({ repo: '/path/to/repo1' });
+
+				// Assert
+				expect(vscode.window.createWebviewPanel).toHaveBeenCalledTimes(2);
+				expect(mockedWebviewPanel1.panel.reveal).toHaveBeenCalledTimes(1);
+				expect(mockedWebviewPanel1.mocks.messages).toStrictEqual([]);
+				expect(mockedWebviewPanel1.panel.title).toBe('Git Graph: repo1');
+
+				// Run
+				mockedWebviewPanel1.panel.webview.html = '';
+				mockedWebviewPanel1.mocks.panel.setVisibility(true);
+
+				// Assert
+				expect(mockedWebviewPanel1.panel.webview.html).toContain('"loadViewTo":{"repo":"/path/to/repo1"}');
+			});
+
+			it('Should restore the view to the repository it was displaying when it becomes visible again', () => {
+				// Setup
+				openView({ repo: '/path/to/repo1' });
+				openView({ repo: '/path/to/repo2' });
+				const mockedWebviewPanel1 = vscode.getMockedWebviewPanel(0);
+				mockedWebviewPanel1.mocks.panel.setVisibility(false);
+				mockedWebviewPanel1.panel.webview.html = '';
+
+				// Run
+				mockedWebviewPanel1.mocks.panel.setVisibility(true);
+
+				// Assert
+				expect(mockedWebviewPanel1.panel.webview.html).toContain('"loadViewTo":{"repo":"/path/to/repo1"}');
+			});
+
+			it('Shouldn\'t restore the view to the repository it was displaying when it becomes visible again, if the repository has been removed', () => {
+				// Setup
+				openView({ repo: '/path/to/repo1' });
+				const mockedWebviewPanel = vscode.getMockedWebviewPanel(0);
+				mockedWebviewPanel.mocks.panel.setVisibility(false);
+				mockedWebviewPanel.panel.webview.html = '';
+				spyOnGetRepos.mockReturnValue({ '/path/to/repo2': multiRepos['/path/to/repo2'] });
+
+				// Run
+				mockedWebviewPanel.mocks.panel.setVisibility(true);
+
+				// Assert
+				expect(mockedWebviewPanel.panel.webview.html).toContain('"loadViewTo":null');
+			});
+
+			it('Should reuse the most recently active Git Graph View when no repository is requested', () => {
+				// Setup
+				openView({ repo: '/path/to/repo1' });
+				openView({ repo: '/path/to/repo2' });
+				setPanelActive(1, false);
+				setPanelActive(0, true);
+
+				// Run
+				openView(null);
+
+				// Assert
+				expect(vscode.window.createWebviewPanel).toHaveBeenCalledTimes(2);
+				expect(vscode.getMockedWebviewPanel(0).panel.reveal).toHaveBeenCalledTimes(1);
+				expect(vscode.getMockedWebviewPanel(1).panel.reveal).not.toHaveBeenCalled();
+			});
+
+			it('Should create a new Git Graph View when requested to open in a new tab, even if the repository is already displayed', () => {
+				// Setup
+				openView({ repo: '/path/to/repo1' });
+
+				// Run
+				openView({ repo: '/path/to/repo1' }, true);
+				openView(null, true);
+
+				// Assert
+				expect(vscode.window.createWebviewPanel).toHaveBeenCalledTimes(3);
+				expect(vscode.getMockedWebviewPanel(0).panel.reveal).not.toHaveBeenCalled();
+				expect(vscode.getMockedWebviewPanel(2).panel.title).toBe('Git Graph');
+			});
+
+			it('Should track the most recently active Git Graph View', () => {
+				// Setup
+				openView({ repo: '/path/to/repo1' });
+				openView({ repo: '/path/to/repo2' });
+				const mockedWebviewPanel1 = vscode.getMockedWebviewPanel(0), mockedWebviewPanel2 = vscode.getMockedWebviewPanel(1);
+				expect(GitGraphView.openViews.map((view) => view['panel'])).toStrictEqual([mockedWebviewPanel2.panel, mockedWebviewPanel1.panel]);
+
+				// Run
+				setPanelActive(1, false);
+				setPanelActive(0, true);
+
+				// Assert
+				expect(GitGraphView.currentPanel!['panel']).toBe(mockedWebviewPanel1.panel);
+				expect(GitGraphView.openViews.map((view) => view['panel'])).toStrictEqual([mockedWebviewPanel1.panel, mockedWebviewPanel2.panel]);
+			});
+
+			it('Should only remove the disposed Git Graph View, leaving the others open', () => {
+				// Setup
+				openView({ repo: '/path/to/repo1' });
+				openView({ repo: '/path/to/repo2' });
+				const mockedWebviewPanel1 = vscode.getMockedWebviewPanel(0), mockedWebviewPanel2 = vscode.getMockedWebviewPanel(1);
+				const view1 = GitGraphView.openViews[1], view2 = GitGraphView.openViews[0];
+				const spyOnRepoFileWatcherStop1 = jest.spyOn(view1['repoFileWatcher'], 'stop');
+				const spyOnRepoFileWatcherStop2 = jest.spyOn(view2['repoFileWatcher'], 'stop');
+
+				// Run
+				mockedWebviewPanel2.mocks.panel.onDidDispose();
+
+				// Assert
+				expect(GitGraphView.openViews).toStrictEqual([view1]);
+				expect(GitGraphView.currentPanel).toBe(view1);
+				expect(spyOnRepoFileWatcherStop2).toHaveBeenCalledTimes(1);
+				expect(spyOnRepoFileWatcherStop1).not.toHaveBeenCalled();
+
+				// Run
+				openView({ repo: '/path/to/repo2' });
+
+				// Assert
+				expect(vscode.window.createWebviewPanel).toHaveBeenCalledTimes(3);
+				expect(mockedWebviewPanel1.panel.reveal).not.toHaveBeenCalled();
+			});
+
+			it('Should update the title, and reuse the view, when the repository displayed in the view is changed from the front-end', async () => {
+				// Setup
+				openView(null);
+				const mockedWebviewPanel = vscode.getMockedWebviewPanel(0);
+				const view = GitGraphView.currentPanel!;
+				jest.spyOn(dataSource, 'getRepoInfo').mockResolvedValueOnce({ branches: ['master'], head: 'master', remotes: [], stashes: [], error: null });
+				const spyOnRepoFileWatcherStart = jest.spyOn(view['repoFileWatcher'], 'start').mockImplementationOnce(() => { });
+				expect(mockedWebviewPanel.panel.title).toBe('Git Graph');
+
+				// Run
+				mockedWebviewPanel.mocks.panel.webview.onDidReceiveMessage({
+					command: 'loadRepoInfo',
+					repo: '/path/to/repo2',
+					refreshId: 0,
+					showRemoteBranches: true,
+					showStashes: true,
+					hideRemotes: []
+				});
+
+				// Assert
+				await waitForExpect(() => expect(mockedWebviewPanel.panel.title).toBe('Git Graph: Custom Name'));
+				expect(spyOnRepoFileWatcherStart).toHaveBeenCalledWith('/path/to/repo2');
+
+				// Run
+				mockedWebviewPanel.mocks.panel.setVisibility(false);
+				openView({ repo: '/path/to/repo2' });
+
+				// Assert
+				expect(vscode.window.createWebviewPanel).toHaveBeenCalledTimes(1);
+				expect(mockedWebviewPanel.panel.reveal).toHaveBeenCalledTimes(1);
+				expect(mockedWebviewPanel.panel.title).toBe('Git Graph: Custom Name');
+			});
+
+			it('Should only load the newly added repository in the most recently active Git Graph View', () => {
+				// Setup
+				openView({ repo: '/path/to/repo1' });
+				openView({ repo: '/path/to/repo2' });
+				const mockedWebviewPanel1 = vscode.getMockedWebviewPanel(0), mockedWebviewPanel2 = vscode.getMockedWebviewPanel(1);
+				const newRepos = { ...multiRepos, '/path/to/repo3': mockRepoState({ name: null, workspaceFolderIndex: 2 }) };
+
+				// Run
+				onDidChangeRepos.emit({
+					repos: newRepos,
+					numRepos: 3,
+					loadRepo: '/path/to/repo3'
+				});
+
+				// Assert
+				expect(mockedWebviewPanel1.mocks.messages).toStrictEqual([
+					{
+						command: 'loadRepos',
+						lastActiveRepo: null,
+						loadViewTo: null,
+						repos: newRepos
+					}
+				]);
+				expect(mockedWebviewPanel2.mocks.messages).toStrictEqual([
+					{
+						command: 'loadRepos',
+						lastActiveRepo: null,
+						loadViewTo: { repo: '/path/to/repo3' },
+						repos: newRepos
+					}
+				]);
+			});
+
+			it('Should update the title when the name of the displayed repository is changed', () => {
+				// Setup
+				openView({ repo: '/path/to/repo1' });
+				const mockedWebviewPanel = vscode.getMockedWebviewPanel(0);
+				const renamedRepos = { ...multiRepos, '/path/to/repo1': mockRepoState({ name: 'Renamed', workspaceFolderIndex: 0 }) };
+				spyOnGetRepos.mockReturnValue(renamedRepos);
+
+				// Run
+				onDidChangeRepos.emit({
+					repos: renamedRepos,
+					numRepos: 2,
+					loadRepo: null
+				});
+
+				// Assert
+				expect(mockedWebviewPanel.panel.title).toBe('Git Graph: Renamed');
+			});
+
+			it('Should reuse the most recently active Git Graph View after the setting is disabled', () => {
+				// Setup
+				openView({ repo: '/path/to/repo1' });
+				openView({ repo: '/path/to/repo2' });
+				vscode.mockExtensionSettingReturnValue('allowMultipleTabs', false);
+
+				// Run
+				openView({ repo: '/path/to/repo1' });
+
+				// Assert
+				expect(vscode.window.createWebviewPanel).toHaveBeenCalledTimes(2);
+				expect(vscode.getMockedWebviewPanel(0).panel.reveal).not.toHaveBeenCalled();
+				expect(vscode.getMockedWebviewPanel(1).panel.reveal).toHaveBeenCalledTimes(1);
 			});
 		});
 	});

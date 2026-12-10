@@ -87,6 +87,12 @@
 			},
 			{
 				"category": "Git Graph",
+				"command": "git-graph.viewInNewTab",
+				"title": "View Git Graph in New Tab...",
+				"icon": "$(add)"
+			},
+			{
+				"category": "Git Graph",
 				"command": "git-graph.version",
 				"title": "Get Version Information"
 			},
@@ -102,6 +108,11 @@
 			"type": "object",
 			"title": "Git Graph",
 			"properties": {
+				"git-graph.allowMultipleTabs": {
+					"type": "boolean",
+					"default": false,
+					"markdownDescription": "Allow multiple Git Graph Views to be open at the same time, each in its own tab (e.g. to monitor several repositories side by side). When enabled: each tab is titled with the name of the repository it is showing, opening Git Graph for a repository reveals the tab already showing it (or opens a new tab if there isn't one), and the command `Git Graph: View Git Graph in New Tab...` is available. When disabled, a single Git Graph View is reused for all repositories."
+				},
 				"git-graph.commitDetailsView.autoCenter": {
 					"type": "boolean",
 					"default": true,
@@ -1488,6 +1499,10 @@
 				{
 					"command": "git-graph.openFile",
 					"when": "isInDiffEditor && resourceScheme == git-graph && git-graph:codiconsSupported"
+				},
+				{
+					"command": "git-graph.viewInNewTab",
+					"when": "config.git-graph.allowMultipleTabs"
 				}
 			],
 			"editor/title": [
@@ -1495,6 +1510,11 @@
 					"command": "git-graph.openFile",
 					"group": "navigation",
 					"when": "isInDiffEditor && resourceScheme == git-graph && git-graph:codiconsSupported"
+				},
+				{
+					"command": "git-graph.viewInNewTab",
+					"group": "navigation",
+					"when": "activeWebviewPanelId == 'git-graph' && config.git-graph.allowMultipleTabs && git-graph:codiconsSupported"
 				}
 			],
 			"scm/title": [

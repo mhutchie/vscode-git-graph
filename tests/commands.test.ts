@@ -73,7 +73,7 @@ describe('CommandManager', () => {
 
 	it('Should construct a CommandManager, and be disposed', () => {
 		// Assert
-		expect(commandManager['disposables']).toHaveLength(11);
+		expect(commandManager['disposables']).toHaveLength(12);
 		expect(commandManager['gitExecutable']).toStrictEqual({
 			path: '/path/to/git',
 			version: '2.25.0'
@@ -234,6 +234,211 @@ describe('CommandManager', () => {
 				expect(spyOnLog).toHaveBeenCalledWith('Command Invoked: git-graph.view');
 				expect(spyOnGitGraphViewCreateOrShow).toHaveBeenCalledWith('/path/to/extension', dataSource, extensionState, avatarManager, repoManager, logger, { repo: '/path/to/workspace-folder' });
 			});
+		});
+	});
+
+	describe('git-graph.viewInNewTab', () => {
+		let spyOnGetLastActiveRepo: jest.SpyInstance;
+		beforeAll(() => {
+			spyOnGetLastActiveRepo = jest.spyOn(extensionState, 'getLastActiveRepo');
+		});
+
+		it('Should display a quick pick to select the repository to open in a new Git Graph View (with last active repository first)', async () => {
+			// Setup
+			vscode.mockExtensionSettingReturnValue('allowMultipleTabs', true);
+			const repos = {
+				'/path/to/repo3': mockRepoState({ name: null, workspaceFolderIndex: 2 }),
+				'/path/to/repo2': mockRepoState({ name: 'Custom Name', workspaceFolderIndex: 1 }),
+				'/path/to/repo1': mockRepoState({ name: null, workspaceFolderIndex: 0 })
+			};
+			spyOnGetRepos.mockReturnValueOnce(repos);
+			spyOnGetLastActiveRepo.mockReturnValueOnce('/path/to/repo3');
+			vscode.window.showQuickPick.mockResolvedValueOnce({
+				label: 'repo1',
+				description: '/path/to/repo1'
+			});
+
+			// Run
+			vscode.commands.executeCommand('git-graph.viewInNewTab');
+
+			// Assert
+			await waitForExpect(() => {
+				expect(spyOnLog).toHaveBeenCalledWith('Command Invoked: git-graph.viewInNewTab');
+				expect(vscode.window.showQuickPick).toHaveBeenCalledWith(
+					[
+						{
+							label: 'repo3',
+							description: '/path/to/repo3'
+						},
+						{
+							label: 'repo1',
+							description: '/path/to/repo1'
+						},
+						{
+							label: 'Custom Name',
+							description: '/path/to/repo2'
+						}
+					],
+					{
+						placeHolder: 'Select the repository you want to view in a new Git Graph tab:',
+						canPickMany: false
+					}
+				);
+				expect(spyOnGitGraphViewCreateOrShow).toHaveBeenCalledWith('/path/to/extension', dataSource, extensionState, avatarManager, repoManager, logger, { repo: '/path/to/repo1' }, true);
+			});
+			expect(vscode.window.showInformationMessage).not.toHaveBeenCalled();
+		});
+
+		it('Should display a quick pick to select the repository to open in a new Git Graph View (no last active repository)', async () => {
+			// Setup
+			vscode.mockExtensionSettingReturnValue('allowMultipleTabs', true);
+			spyOnGetRepos.mockReturnValueOnce({
+				'/path/to/repo1': mockRepoState({ name: null, workspaceFolderIndex: 0 }),
+				'/path/to/repo2': mockRepoState({ name: 'Custom Name', workspaceFolderIndex: 0 })
+			});
+			spyOnGetLastActiveRepo.mockReturnValueOnce(null);
+			vscode.window.showQuickPick.mockResolvedValueOnce({
+				label: 'Custom Name',
+				description: '/path/to/repo2'
+			});
+
+			// Run
+			vscode.commands.executeCommand('git-graph.viewInNewTab');
+
+			// Assert
+			await waitForExpect(() => {
+				expect(vscode.window.showQuickPick).toHaveBeenCalledWith(
+					[
+						{
+							label: 'repo1',
+							description: '/path/to/repo1'
+						},
+						{
+							label: 'Custom Name',
+							description: '/path/to/repo2'
+						}
+					],
+					{
+						placeHolder: 'Select the repository you want to view in a new Git Graph tab:',
+						canPickMany: false
+					}
+				);
+				expect(spyOnGitGraphViewCreateOrShow).toHaveBeenCalledWith('/path/to/extension', dataSource, extensionState, avatarManager, repoManager, logger, { repo: '/path/to/repo2' }, true);
+			});
+		});
+
+		it('Shouldn\'t open a Git Graph View when no item is selected in the quick pick', async () => {
+			// Setup
+			vscode.mockExtensionSettingReturnValue('allowMultipleTabs', true);
+			spyOnGetRepos.mockReturnValueOnce({
+				'/path/to/repo1': mockRepoState({ name: null, workspaceFolderIndex: 0 }),
+				'/path/to/repo2': mockRepoState({ name: null, workspaceFolderIndex: 1 })
+			});
+			spyOnGetLastActiveRepo.mockReturnValueOnce(null);
+			vscode.window.showQuickPick.mockResolvedValueOnce(undefined);
+
+			// Run
+			vscode.commands.executeCommand('git-graph.viewInNewTab');
+
+			// Assert
+			await waitForExpect(() => expect(vscode.window.showQuickPick).toHaveBeenCalled());
+			await new Promise((resolve) => setTimeout(resolve, 10));
+			expect(spyOnGitGraphViewCreateOrShow).not.toHaveBeenCalled();
+		});
+
+		it('Should display an error message when the quick pick throws an exception', async () => {
+			// Setup
+			vscode.mockExtensionSettingReturnValue('allowMultipleTabs', true);
+			spyOnGetRepos.mockReturnValueOnce({
+				'/path/to/repo1': mockRepoState({ name: null, workspaceFolderIndex: 0 }),
+				'/path/to/repo2': mockRepoState({ name: null, workspaceFolderIndex: 1 })
+			});
+			spyOnGetLastActiveRepo.mockReturnValueOnce(null);
+			vscode.window.showQuickPick.mockRejectedValueOnce(null);
+			vscode.window.showErrorMessage.mockResolvedValueOnce(null);
+
+			// Run
+			vscode.commands.executeCommand('git-graph.viewInNewTab');
+
+			// Assert
+			await waitForExpect(() => expect(vscode.window.showErrorMessage).toHaveBeenCalledWith('An unexpected error occurred while running the command "View Git Graph in New Tab...".'));
+			expect(spyOnGitGraphViewCreateOrShow).not.toHaveBeenCalled();
+		});
+
+		it('Should open the only repository in a new Git Graph View without displaying a quick pick', async () => {
+			// Setup
+			vscode.mockExtensionSettingReturnValue('allowMultipleTabs', true);
+			spyOnGetRepos.mockReturnValueOnce({
+				'/path/to/repo1': mockRepoState({ name: null, workspaceFolderIndex: 0 })
+			});
+
+			// Run
+			vscode.commands.executeCommand('git-graph.viewInNewTab');
+
+			// Assert
+			await waitForExpect(() => expect(spyOnGitGraphViewCreateOrShow).toHaveBeenCalledWith('/path/to/extension', dataSource, extensionState, avatarManager, repoManager, logger, { repo: '/path/to/repo1' }, true));
+			expect(vscode.window.showQuickPick).not.toHaveBeenCalled();
+		});
+
+		it('Should open a new Git Graph View when no repositories are known', async () => {
+			// Setup
+			vscode.mockExtensionSettingReturnValue('allowMultipleTabs', true);
+			spyOnGetRepos.mockReturnValueOnce({});
+
+			// Run
+			vscode.commands.executeCommand('git-graph.viewInNewTab');
+
+			// Assert
+			await waitForExpect(() => expect(spyOnGitGraphViewCreateOrShow).toHaveBeenCalledWith('/path/to/extension', dataSource, extensionState, avatarManager, repoManager, logger, null, true));
+			expect(vscode.window.showQuickPick).not.toHaveBeenCalled();
+		});
+
+		it('Should offer to enable the setting when it is disabled, and do nothing when the offer is dismissed', async () => {
+			// Setup
+			vscode.window.showInformationMessage.mockResolvedValueOnce(undefined);
+
+			// Run
+			vscode.commands.executeCommand('git-graph.viewInNewTab');
+
+			// Assert
+			await waitForExpect(() => expect(vscode.window.showInformationMessage).toHaveBeenCalledWith('Viewing Git Graph in a new tab requires the Git Graph Extension Setting "git-graph.allowMultipleTabs" to be enabled.', 'Enable Setting'));
+			await new Promise((resolve) => setTimeout(resolve, 10));
+			expect(vscode.mocks.workspaceConfiguration.update).not.toHaveBeenCalled();
+			expect(spyOnGitGraphViewCreateOrShow).not.toHaveBeenCalled();
+		});
+
+		it('Should enable the setting when it is disabled and the offer is accepted, and then open a new Git Graph View', async () => {
+			// Setup
+			vscode.window.showInformationMessage.mockResolvedValueOnce('Enable Setting');
+			vscode.mocks.workspaceConfiguration.update.mockImplementationOnce((section: string, value: any) => {
+				vscode.mockExtensionSettingReturnValue(section, value);
+				return Promise.resolve();
+			});
+			spyOnGetRepos.mockReturnValueOnce({
+				'/path/to/repo1': mockRepoState({ name: null, workspaceFolderIndex: 0 })
+			});
+
+			// Run
+			vscode.commands.executeCommand('git-graph.viewInNewTab');
+
+			// Assert
+			await waitForExpect(() => expect(spyOnGitGraphViewCreateOrShow).toHaveBeenCalledWith('/path/to/extension', dataSource, extensionState, avatarManager, repoManager, logger, { repo: '/path/to/repo1' }, true));
+			expect(vscode.workspace.getConfiguration).toHaveBeenCalledWith('git-graph');
+			expect(vscode.mocks.workspaceConfiguration.update).toHaveBeenCalledWith('allowMultipleTabs', true, vscode.ConfigurationTarget.Global);
+		});
+
+		it('Should display an error message when the setting can\'t be enabled', async () => {
+			// Setup
+			vscode.window.showInformationMessage.mockResolvedValueOnce('Enable Setting');
+			vscode.mocks.workspaceConfiguration.update.mockRejectedValueOnce(new Error());
+			vscode.window.showErrorMessage.mockResolvedValueOnce(null);
+
+			// Run
+			vscode.commands.executeCommand('git-graph.viewInNewTab');
+
+			// Assert
+			await waitForExpect(() => expect(vscode.window.showErrorMessage).toHaveBeenCalledWith('Unable to enable the Git Graph Extension Setting "git-graph.allowMultipleTabs".'));
+			expect(spyOnGitGraphViewCreateOrShow).not.toHaveBeenCalled();
 		});
 	});
 

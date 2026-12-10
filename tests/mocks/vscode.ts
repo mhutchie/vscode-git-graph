@@ -63,7 +63,8 @@ export const mocks = {
 		inspect: jest.fn((section: string) => ({
 			workspaceValue: mockedExtensionSettingValues[section],
 			globalValue: mockedExtensionSettingValues[section]
-		}))
+		})),
+		update: jest.fn((_section: string, _value: any, _configurationTarget?: ConfigurationTarget | boolean) => Promise.resolve())
 	}
 };
 
@@ -81,6 +82,12 @@ export const commands = {
 		};
 	})
 };
+
+export enum ConfigurationTarget {
+	Global = 1,
+	Workspace = 2,
+	WorkspaceFolder = 3
+}
 
 export const env = {
 	clipboard: {

@@ -66,12 +66,14 @@ View a Git Graph of your repository, and easily perform Git actions from the gra
 * A broad range of configurable settings (e.g. graph style, branch colours, and more...). See the 'Extension Settings' section below for more information.
 * "Git Graph" launch button in the Status Bar
 * "Git Graph: View Git Graph" launch command in the Command Palette
+* Multiple Git Graph tabs (opt-in via `git-graph.allowMultipleTabs`), so that several repositories can be monitored side by side
 
 ## Extension Settings
 
 Detailed information of all Git Graph settings is available [here](https://github.com/mhutchie/vscode-git-graph/wiki/Extension-Settings), including: descriptions, screenshots, default values and types.
 
 A summary of the Git Graph extension settings are:
+* **Allow Multiple Tabs**: Allow multiple Git Graph Views to be open at the same time, each in its own tab (e.g. to monitor several repositories side by side). Each tab is titled with the name of the repository it is showing, and opening Git Graph for a repository reveals the tab already showing it (or opens a new tab). Default: `false`
 * **Commit Details View**:
     * **Auto Center**: Automatically center the Commit Details View when it is opened.
     * **File View**:
@@ -156,6 +158,7 @@ This extension contributes the following commands:
 * `git-graph.removeGitRepository`: Git Graph: Remove Git Repository... _(used to remove repositories from Git Graph)_
 * `git-graph.resumeWorkspaceCodeReview`: Git Graph: Resume a specific Code Review in Workspace... _(used to open the Git Graph View to a Code Review that is already in progress)_
 * `git-graph.version`: Git Graph: Get Version Information
+* `git-graph.viewInNewTab`: Git Graph: View Git Graph in New Tab... _(used to open a repository in an additional Git Graph tab, requires `git-graph.allowMultipleTabs`)_
 
 ## Release Notes
 

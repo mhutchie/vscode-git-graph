@@ -76,6 +76,13 @@ class Config {
 	}
 
 	/**
+	 * Get the value of the `git-graph.allowMultipleTabs` Extension Setting.
+	 */
+	get allowMultipleTabs() {
+		return !!this.config.get('allowMultipleTabs', false);
+	}
+
+	/**
 	 * Get the value of the `git-graph.contextMenuActionsVisibility` Extension Setting.
 	 */
 	get contextMenuActionsVisibility(): ContextMenuActionsVisibility {

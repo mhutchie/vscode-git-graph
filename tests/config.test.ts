@@ -38,6 +38,8 @@ describe('Config', () => {
 		});
 	});
 
+	describe('allowMultipleTabs', testBooleanExtensionSetting('allowMultipleTabs', 'allowMultipleTabs', false));
+
 	describe('commitDetailsView', () => {
 		describe('autoCenter', () => {
 			it('Should return TRUE when the configuration value is TRUE', () => {

@@ -806,6 +806,40 @@ class GitGraphView {
 		this.graph.render(expandedCommit);
 	}
 
+	/**
+	 * Get the HTML of the synchronisation button displayed next to a branch label (if one should be displayed).
+	 * @param syncStatus The synchronisation status of the branch labels on the commit.
+	 * @param isLocalBranch Is the branch label of a local branch (TRUE), or a remote branch (FALSE).
+	 * @param branchName The name of the branch (e.g. "feature" or "origin/feature").
+	 * @param remote The remote of a remote branch, or NULL for a local branch.
+	 * @returns The HTML of the button, or an empty string if no button should be displayed.
+	 */
+	private getBranchSyncButtonHtml(syncStatus: GG.GitCommitSyncStatus | undefined, isLocalBranch: boolean, branchName: string, remote: string | null) {
+		if (typeof syncStatus === 'undefined' || !this.config.referenceLabels.showSyncButtons || (!isLocalBranch && remote === null)) return '';
+		const statuses = isLocalBranch ? syncStatus.heads : syncStatus.remotes;
+		if (!Object.prototype.hasOwnProperty.call(statuses, branchName)) return '';
+
+		const status = statuses[branchName], isDiverged = status.state === GG.GitBranchSyncState.Diverged;
+		const commits = (count: number) => count + ' commit' + (count !== 1 ? 's' : '');
+		let title: string;
+		if (isDiverged) {
+			const localBranch = isLocalBranch ? branchName : status.counterpart, remoteBranch = isLocalBranch ? status.counterpart : branchName;
+			title = '"' + localBranch + '" and "' + remoteBranch + '" have diverged: ' + commits(status.ahead) + ' only on "' + localBranch + '", and ' + commits(status.behind) + ' only on "' + remoteBranch + '". Merge or rebase them before pushing or pulling.';
+		} else if (isLocalBranch) {
+			title = status.counterpart === null
+				? 'Push "' + branchName + '" (it doesn\'t exist on a remote yet)'
+				: 'Push "' + branchName + '" to "' + status.counterpart + '" (' + commits(status.ahead) + ' ahead)';
+		} else {
+			title = status.counterpart === null
+				? 'Fetch "' + branchName + '" into a new local branch "' + branchName.substring(remote!.length + 1) + '"'
+				: 'Update "' + status.counterpart + '" from "' + branchName + '" (' + commits(status.behind) + ' behind)';
+		}
+
+		return '<span class="gitRefSyncBtn ' + (isLocalBranch ? 'push' : 'pull') + (isDiverged ? ' ' + CLASS_DISABLED : '') + '" data-action="' + (isLocalBranch ? 'push' : 'pull') + '" data-name="' + escapeHtml(branchName) + '"' +
+			(isLocalBranch ? '' : ' data-remote="' + escapeHtml(remote!) + '"') + ' title="' + escapeHtml(title) + '">' +
+			(isLocalBranch ? SVG_ICONS.arrowUp : SVG_ICONS.arrowDown) + (isDiverged ? SVG_ICONS.alert : '') + '</span>';
+	}
+
 	private renderTable() {
 		const colVisibility = this.getColumnVisibility();
 		const currentHash = this.commits.length > 0 && this.commits[0].hash === UNCOMMITTED ? UNCOMMITTED : this.commitHead;
@@ -839,13 +873,13 @@ class GitGraphView {
 					remoteName = escapeHtml(branchLabels.heads[j].remotes[k]);
 					refHtml += '<span class="gitRefHeadRemote" data-remote="' + remoteName + '" data-fullref="' + escapeHtml(branchLabels.heads[j].remotes[k] + '/' + branchLabels.heads[j].name) + '">' + remoteName + '</span>';
 				}
-				refHtml += '</span>';
+				refHtml += '</span>' + this.getBranchSyncButtonHtml(commit.syncStatus, true, branchLabels.heads[j].name, null);
 				refBranches = refActive ? refHtml + refBranches : refBranches + refHtml;
 				if (refActive) branchCheckedOutAtCommit = this.gitBranchHead;
 			}
 			for (j = 0; j < branchLabels.remotes.length; j++) {
 				refName = escapeHtml(branchLabels.remotes[j].name);
-				refBranches += '<span class="gitRef remote" data-name="' + refName + '" data-remote="' + (branchLabels.remotes[j].remote !== null ? escapeHtml(branchLabels.remotes[j].remote!) : '') + '">' + SVG_ICONS.branch + '<span class="gitRefName" data-fullref="' + refName + '">' + refName + '</span></span>';
+				refBranches += '<span class="gitRef remote" data-name="' + refName + '" data-remote="' + (branchLabels.remotes[j].remote !== null ? escapeHtml(branchLabels.remotes[j].remote!) : '') + '">' + SVG_ICONS.branch + '<span class="gitRefName" data-fullref="' + refName + '">' + refName + '</span></span>' + this.getBranchSyncButtonHtml(commit.syncStatus, false, branchLabels.remotes[j].name, branchLabels.remotes[j].remote);
 			}
 
 			for (j = 0; j < commit.tags.length; j++) {
@@ -1013,46 +1047,7 @@ class GitGraphView {
 			}, {
 				title: 'Push Branch' + ELLIPSIS,
 				visible: visibility.push && this.gitRemotes.length > 0,
-				onClick: () => {
-					const multipleRemotes = this.gitRemotes.length > 1;
-					const inputs: DialogInput[] = [
-						{ type: DialogInputType.Checkbox, name: 'Set Upstream', value: true },
-						{
-							type: DialogInputType.Radio,
-							name: 'Push Mode',
-							options: [
-								{ name: 'Normal', value: GG.GitPushBranchMode.Normal },
-								{ name: 'Force With Lease', value: GG.GitPushBranchMode.ForceWithLease },
-								{ name: 'Force', value: GG.GitPushBranchMode.Force }
-							],
-							default: GG.GitPushBranchMode.Normal
-						}
-					];
-
-					if (multipleRemotes) {
-						inputs.unshift({
-							type: DialogInputType.Select,
-							name: 'Push to Remote(s)',
-							defaults: [this.getPushRemote(refName)],
-							options: this.gitRemotes.map((remote) => ({ name: remote, value: remote })),
-							multiple: true
-						});
-					}
-
-					dialog.showForm('Are you sure you want to push the branch <b><i>' + escapeHtml(refName) + '</i></b>' + (multipleRemotes ? '' : ' to the remote <b><i>' + escapeHtml(this.gitRemotes[0]) + '</i></b>') + '?', inputs, 'Yes, push', (values) => {
-						const remotes = multipleRemotes ? <string[]>values.shift() : [this.gitRemotes[0]];
-						const setUpstream = <boolean>values[0];
-						runAction({
-							command: 'pushBranch',
-							repo: this.currentRepo,
-							branchName: refName,
-							remotes: remotes,
-							setUpstream: setUpstream,
-							mode: <GG.GitPushBranchMode>values[1],
-							willUpdateBranchConfig: setUpstream && remotes.length > 0 && (this.gitConfig === null || typeof this.gitConfig.branches[refName] === 'undefined' || this.gitConfig.branches[refName].remote !== remotes[remotes.length - 1])
-						}, 'Pushing Branch');
-					}, target);
-				}
+				onClick: () => this.pushBranchAction(refName, target)
 			}
 		], [
 			this.getViewIssueAction(refName, visibility.viewIssue, target),
@@ -1257,16 +1252,7 @@ class GitGraphView {
 			}, {
 				title: 'Fetch into local branch' + ELLIPSIS,
 				visible: visibility.fetch && remote !== '' && this.gitBranches.includes(branchName) && this.gitBranchHead !== branchName,
-				onClick: () => {
-					dialog.showForm('Are you sure you want to fetch the remote branch <b><i>' + escapeHtml(refName) + '</i></b> into the local branch <b><i>' + escapeHtml(branchName) + '</i></b>?', [{
-						type: DialogInputType.Checkbox,
-						name: 'Force Fetch',
-						value: this.config.dialogDefaults.fetchIntoLocalBranch.forceFetch,
-						info: 'Force the local branch to be reset to this remote branch.'
-					}], 'Yes, fetch', (values) => {
-						runAction({ command: 'fetchIntoLocalBranch', repo: this.currentRepo, remote: remote, remoteBranch: branchName, localBranch: branchName, force: <boolean>values[0] }, 'Fetching Branch');
-					}, target);
-				}
+				onClick: () => this.fetchIntoLocalBranchAction(refName, remote, branchName, target)
 			}, {
 				title: 'Merge into current branch' + ELLIPSIS,
 				visible: visibility.merge,
@@ -1274,14 +1260,7 @@ class GitGraphView {
 			}, {
 				title: 'Pull into current branch' + ELLIPSIS,
 				visible: visibility.pull && remote !== '',
-				onClick: () => {
-					dialog.showForm('Are you sure you want to pull the remote branch <b><i>' + escapeHtml(refName) + '</i></b> into ' + (this.gitBranchHead !== null ? '<b><i>' + escapeHtml(this.gitBranchHead) + '</i></b> (the current branch)' : 'the current branch') + '? If a merge is required:', [
-						{ type: DialogInputType.Checkbox, name: 'Create a new commit even if fast-forward is possible', value: this.config.dialogDefaults.pullBranch.noFastForward },
-						{ type: DialogInputType.Checkbox, name: 'Squash Commits', value: this.config.dialogDefaults.pullBranch.squash, info: 'Create a single commit on the current branch whose effect is the same as merging this remote branch.' }
-					], 'Yes, pull', (values) => {
-						runAction({ command: 'pullBranch', repo: this.currentRepo, branchName: branchName, remote: remote, createNewCommit: <boolean>values[0], squash: <boolean>values[1] }, 'Pulling Branch');
-					}, target);
-				}
+				onClick: () => this.pullBranchAction(refName, remote, branchName, target)
 			}
 		], [
 			this.getViewIssueAction(refName, visibility.viewIssue, target),
@@ -1615,6 +1594,106 @@ class GitGraphView {
 				runAddTagAction(false);
 			}
 		}, target);
+	}
+
+	/**
+	 * Show the dialog to push a local branch.
+	 * @param refName The name of the local branch.
+	 * @param target The target of the action.
+	 */
+	private pushBranchAction(refName: string, target: DialogTarget & RefTarget) {
+		const multipleRemotes = this.gitRemotes.length > 1;
+		const inputs: DialogInput[] = [
+			{ type: DialogInputType.Checkbox, name: 'Set Upstream', value: true },
+			{
+				type: DialogInputType.Radio,
+				name: 'Push Mode',
+				options: [
+					{ name: 'Normal', value: GG.GitPushBranchMode.Normal },
+					{ name: 'Force With Lease', value: GG.GitPushBranchMode.ForceWithLease },
+					{ name: 'Force', value: GG.GitPushBranchMode.Force }
+				],
+				default: GG.GitPushBranchMode.Normal
+			}
+		];
+
+		if (multipleRemotes) {
+			inputs.unshift({
+				type: DialogInputType.Select,
+				name: 'Push to Remote(s)',
+				defaults: [this.getPushRemote(refName)],
+				options: this.gitRemotes.map((remote) => ({ name: remote, value: remote })),
+				multiple: true
+			});
+		}
+
+		dialog.showForm('Are you sure you want to push the branch <b><i>' + escapeHtml(refName) + '</i></b>' + (multipleRemotes ? '' : ' to the remote <b><i>' + escapeHtml(this.gitRemotes[0]) + '</i></b>') + '?', inputs, 'Yes, push', (values) => {
+			const remotes = multipleRemotes ? <string[]>values.shift() : [this.gitRemotes[0]];
+			const setUpstream = <boolean>values[0];
+			runAction({
+				command: 'pushBranch',
+				repo: this.currentRepo,
+				branchName: refName,
+				remotes: remotes,
+				setUpstream: setUpstream,
+				mode: <GG.GitPushBranchMode>values[1],
+				willUpdateBranchConfig: setUpstream && remotes.length > 0 && (this.gitConfig === null || typeof this.gitConfig.branches[refName] === 'undefined' || this.gitConfig.branches[refName].remote !== remotes[remotes.length - 1])
+			}, 'Pushing Branch');
+		}, target);
+	}
+
+	/**
+	 * Show the dialog to fetch a remote branch into a local branch (which is created if it doesn't exist).
+	 * @param refName The name of the remote branch (e.g. "origin/feature").
+	 * @param remote The remote of the remote branch.
+	 * @param branchName The name of the branch on the remote, and of the local branch (e.g. "feature").
+	 * @param target The target of the action.
+	 */
+	private fetchIntoLocalBranchAction(refName: string, remote: string, branchName: string, target: DialogTarget & RefTarget) {
+		dialog.showForm('Are you sure you want to fetch the remote branch <b><i>' + escapeHtml(refName) + '</i></b> into the ' + (this.gitBranches.includes(branchName) ? '' : 'new ') + 'local branch <b><i>' + escapeHtml(branchName) + '</i></b>?', [{
+			type: DialogInputType.Checkbox,
+			name: 'Force Fetch',
+			value: this.config.dialogDefaults.fetchIntoLocalBranch.forceFetch,
+			info: 'Force the local branch to be reset to this remote branch.'
+		}], 'Yes, fetch', (values) => {
+			runAction({ command: 'fetchIntoLocalBranch', repo: this.currentRepo, remote: remote, remoteBranch: branchName, localBranch: branchName, force: <boolean>values[0] }, 'Fetching Branch');
+		}, target);
+	}
+
+	/**
+	 * Show the dialog to pull a remote branch into the current branch.
+	 * @param refName The name of the remote branch (e.g. "origin/feature").
+	 * @param remote The remote of the remote branch.
+	 * @param branchName The name of the branch on the remote (e.g. "feature").
+	 * @param target The target of the action.
+	 */
+	private pullBranchAction(refName: string, remote: string, branchName: string, target: DialogTarget & RefTarget) {
+		dialog.showForm('Are you sure you want to pull the remote branch <b><i>' + escapeHtml(refName) + '</i></b> into ' + (this.gitBranchHead !== null ? '<b><i>' + escapeHtml(this.gitBranchHead) + '</i></b> (the current branch)' : 'the current branch') + '? If a merge is required:', [
+			{ type: DialogInputType.Checkbox, name: 'Create a new commit even if fast-forward is possible', value: this.config.dialogDefaults.pullBranch.noFastForward },
+			{ type: DialogInputType.Checkbox, name: 'Squash Commits', value: this.config.dialogDefaults.pullBranch.squash, info: 'Create a single commit on the current branch whose effect is the same as merging this remote branch.' }
+		], 'Yes, pull', (values) => {
+			runAction({ command: 'pullBranch', repo: this.currentRepo, branchName: branchName, remote: remote, createNewCommit: <boolean>values[0], squash: <boolean>values[1] }, 'Pulling Branch');
+		}, target);
+	}
+
+	/**
+	 * Run the action of a branch synchronisation button: push a local branch, or pull / fetch a remote branch into its local branch.
+	 * @param buttonElem The branch synchronisation button that was clicked.
+	 * @param target The target of the action.
+	 */
+	private branchSyncAction(buttonElem: HTMLElement, target: DialogTarget & RefTarget) {
+		const refName = unescapeHtml(buttonElem.dataset.name!);
+		if (buttonElem.dataset.action === 'push') {
+			this.pushBranchAction(refName, target);
+		} else {
+			const remote = unescapeHtml(buttonElem.dataset.remote!);
+			const branchName = refName.substring(remote.length + 1);
+			if (this.gitBranchHead === branchName) {
+				this.pullBranchAction(refName, remote, branchName, target);
+			} else {
+				this.fetchIntoLocalBranchAction(refName, remote, branchName, target);
+			}
+		}
 	}
 
 	private checkoutBranchAction(refName: string, remote: string | null, prefillName: string | null, target: DialogTarget & (CommitTarget | RefTarget)) {
@@ -2207,7 +2286,25 @@ class GitGraphView {
 			if (isUrlElem(eventTarget)) return;
 			let eventElem: HTMLElement | null;
 
-			if ((eventElem = eventTarget.closest('.gitRef')) !== null) {
+			if ((eventElem = eventTarget.closest('.gitRefSyncBtn')) !== null) {
+				// A branch synchronisation button was clicked
+				e.stopPropagation();
+				closeDialogAndContextMenu();
+				if (eventElem.classList.contains(CLASS_DISABLED)) return;
+				const commitElem = <HTMLElement>eventElem.closest('.commit')!;
+				const commit = this.getCommitOfElem(commitElem);
+				if (commit === null) return;
+
+				const target: ContextMenuTarget & DialogTarget & RefTarget = {
+					type: TargetType.Ref,
+					hash: commit.hash,
+					index: parseInt(commitElem.dataset.id!),
+					ref: unescapeHtml(eventElem.dataset.name!),
+					elem: eventElem
+				};
+				this.branchSyncAction(eventElem, target);
+
+			} else if ((eventElem = eventTarget.closest('.gitRef')) !== null) {
 				// .gitRef was clicked
 				e.stopPropagation();
 				if (contextMenu.isOpen()) {
@@ -2281,7 +2378,11 @@ class GitGraphView {
 			if (isUrlElem(eventTarget)) return;
 			let eventElem: HTMLElement | null;
 
-			if ((eventElem = eventTarget.closest('.gitRef')) !== null) {
+			if (eventTarget.closest('.gitRefSyncBtn') !== null) {
+				// A branch synchronisation button was right clicked => it doesn't have a context menu
+				handledEvent(e);
+
+			} else if ((eventElem = eventTarget.closest('.gitRef')) !== null) {
 				// .gitRef was right clicked
 				handledEvent(e);
 				const commitElem = <HTMLElement>eventElem.closest('.commit')!;

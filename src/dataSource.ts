@@ -6,7 +6,7 @@ import * as vscode from 'vscode';
 import { AskpassEnvironment, AskpassManager } from './askpass/askpassManager';
 import { getConfig } from './config';
 import { Logger } from './logger';
-import { CommitOrdering, DateType, DeepWriteable, ErrorInfo, ErrorInfoExtensionPrefix, GitCommit, GitCommitDetails, GitCommitStash, GitConfigLocation, GitFileChange, GitFileStatus, GitPushBranchMode, GitRepoConfig, GitRepoConfigBranches, GitResetMode, GitSignature, GitSignatureStatus, GitStash, GitTagDetails, MergeActionOn, RebaseActionOn, SquashMessageFormat, TagType, Writeable } from './types';
+import { CommitOrdering, DateType, DeepWriteable, ErrorInfo, ErrorInfoExtensionPrefix, GitBranchSyncState, GitBranchSyncStatus, GitCommit, GitCommitDetails, GitCommitStash, GitConfigLocation, GitFileChange, GitFileStatus, GitPushBranchMode, GitRepoConfig, GitRepoConfigBranches, GitResetMode, GitSignature, GitSignatureStatus, GitStash, GitTagDetails, MergeActionOn, RebaseActionOn, SquashMessageFormat, TagType, Writeable } from './types';
 import { GitExecutable, GitVersionRequirement, UNABLE_TO_FIND_GIT_MSG, UNCOMMITTED, abbrevCommit, constructIncompatibleGitVersionMessage, doesVersionMeetRequirement, getPathFromStr, getPathFromUri, openGitTerminal, pathWithTrailingSlash, realpath, resolveSpawnOutput, showErrorMessage } from './utils';
 import { Disposable } from './utils/disposable';
 import { Event } from './utils/event';
@@ -258,6 +258,11 @@ export class DataSource extends Disposable {
 					let remote = remotes.find(remote => name.startsWith(remote + '/'));
 					commitNodes[commitLookup[refData.remotes[i].hash]].remotes.push({ name: name, remote: remote ? remote : null });
 				}
+			}
+
+			/* Annotate Branch Synchronisation Status */
+			if (showRemoteBranches && config.referenceLabels.showSyncButtons) {
+				await this.annotateBranchSyncStatus(repo, refData, remotes, commitNodes, commitLookup);
 			}
 
 			return {
@@ -1538,6 +1543,103 @@ export class DataSource extends Disposable {
 			}
 			return commits;
 		});
+	}
+
+	/**
+	 * Annotate commits with the synchronisation status of the branch labels on them. A local branch is paired with the
+	 * remote branch of the same name on each known remote (e.g. "feature" with "origin/feature"):
+	 * - A local branch can be pushed if it has commits that aren't on its remote branch, or it doesn't exist on any remote.
+	 * - A remote branch can be pulled if it has commits that aren't on its local branch, or the local branch doesn't exist.
+	 * - If both branches have commits that the other doesn't, they have diverged.
+	 * Branches that are in sync with their counterpart aren't annotated. Only pairs with at least one branch displayed are compared.
+	 * @param repo The path of the repository.
+	 * @param refData The refs of the repository.
+	 * @param remotes The known remotes of the repository.
+	 * @param commitNodes The commits to annotate.
+	 * @param commitLookup A lookup from a commit hash to its index in `commitNodes`.
+	 */
+	private async annotateBranchSyncStatus(repo: string, refData: GitRefData, remotes: ReadonlyArray<string>, commitNodes: DeepWriteable<GitCommit>[], commitLookup: { [hash: string]: number }) {
+		if (remotes.length === 0) return;
+
+		const isDisplayed = (hash: string) => typeof commitLookup[hash] === 'number';
+		const localBranchHashes = new Map<string, string>();
+		refData.heads.forEach((head) => localBranchHashes.set(head.name, head.hash));
+
+		const headStatuses = new Map<string, GitBranchSyncStatus>(), remoteStatuses = new Map<string, GitBranchSyncStatus>();
+		const branchesOnRemotes = new Set<string>();
+		const pairs: { localBranch: string, remoteBranch: string }[] = [];
+
+		refData.remotes.forEach((remoteRef) => {
+			const remote = remotes.find((remote) => remoteRef.name.startsWith(remote + '/'));
+			if (typeof remote === 'undefined') return;
+			const branchName = remoteRef.name.substring(remote.length + 1);
+			if (branchName === 'HEAD') return;
+
+			branchesOnRemotes.add(branchName);
+			const localBranchHash = localBranchHashes.get(branchName);
+			if (typeof localBranchHash === 'undefined') {
+				remoteStatuses.set(remoteRef.name, { state: GitBranchSyncState.Pull, counterpart: null, ahead: 0, behind: 0 });
+			} else if (localBranchHash !== remoteRef.hash && (isDisplayed(localBranchHash) || isDisplayed(remoteRef.hash))) {
+				pairs.push({ localBranch: branchName, remoteBranch: remoteRef.name });
+			}
+		});
+
+		refData.heads.forEach((head) => {
+			if (!branchesOnRemotes.has(head.name)) {
+				headStatuses.set(head.name, { state: GitBranchSyncState.Push, counterpart: null, ahead: 0, behind: 0 });
+			}
+		});
+
+		const counts = await Promise.all(pairs.map((pair) => this.getAheadBehindCounts(repo, 'refs/heads/' + pair.localBranch, 'refs/remotes/' + pair.remoteBranch)));
+		pairs.forEach((pair, i) => {
+			const count = counts[i];
+			if (count === null) return;
+			if (count.ahead > 0 && count.behind > 0) {
+				headStatuses.set(pair.localBranch, { state: GitBranchSyncState.Diverged, counterpart: pair.remoteBranch, ahead: count.ahead, behind: count.behind });
+				remoteStatuses.set(pair.remoteBranch, { state: GitBranchSyncState.Diverged, counterpart: pair.localBranch, ahead: count.ahead, behind: count.behind });
+			} else if (count.ahead > 0) {
+				const existingStatus = headStatuses.get(pair.localBranch);
+				if (typeof existingStatus === 'undefined' || existingStatus.state !== GitBranchSyncState.Diverged) {
+					headStatuses.set(pair.localBranch, { state: GitBranchSyncState.Push, counterpart: pair.remoteBranch, ahead: count.ahead, behind: 0 });
+				}
+			} else if (count.behind > 0) {
+				remoteStatuses.set(pair.remoteBranch, { state: GitBranchSyncState.Pull, counterpart: pair.localBranch, ahead: 0, behind: count.behind });
+			}
+		});
+
+		const getSyncStatus = (hash: string) => {
+			const commit = commitNodes[commitLookup[hash]];
+			if (typeof commit.syncStatus === 'undefined') {
+				commit.syncStatus = { heads: {}, remotes: {} };
+			}
+			return commit.syncStatus;
+		};
+		refData.heads.forEach((head) => {
+			const status = headStatuses.get(head.name);
+			if (typeof status !== 'undefined' && isDisplayed(head.hash)) {
+				getSyncStatus(head.hash).heads[head.name] = status;
+			}
+		});
+		refData.remotes.forEach((remoteRef) => {
+			const status = remoteStatuses.get(remoteRef.name);
+			if (typeof status !== 'undefined' && isDisplayed(remoteRef.hash)) {
+				getSyncStatus(remoteRef.hash).remotes[remoteRef.name] = status;
+			}
+		});
+	}
+
+	/**
+	 * Get the number of commits that each of two refs has, which the other doesn't.
+	 * @param repo The path of the repository.
+	 * @param localRef The first (local) ref.
+	 * @param remoteRef The second (remote) ref.
+	 * @returns A promise resolving to the counts, or NULL if they couldn't be determined.
+	 */
+	private getAheadBehindCounts(repo: string, localRef: string, remoteRef: string): Promise<{ ahead: number, behind: number } | null> {
+		return this.spawnGit(['rev-list', '--left-right', '--count', localRef + '...' + remoteRef], repo, (stdout) => {
+			const match = stdout.trim().match(/^(\d+)\s+(\d+)$/);
+			return match !== null ? { ahead: parseInt(match[1]), behind: parseInt(match[2]) } : null;
+		}).then((counts) => counts, () => null);
 	}
 
 	/**

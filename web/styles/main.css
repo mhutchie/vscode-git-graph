@@ -229,7 +229,7 @@ code{
 #commitTable tr.commit span.description{
 	display:flex;
 }
-#commitTable tr.commit span.description .commitHeadDot, #commitTable tr.commit td span.description .gitRef{
+#commitTable tr.commit span.description .commitHeadDot, #commitTable tr.commit td span.description .gitRef, #commitTable tr.commit td span.description .gitRefSyncBtn{
 	flex-shrink:0;
 }
 #commitTable tr.commit span.description .text{
@@ -741,7 +741,47 @@ body.vscode-high-contrast #commitTable tr.commit.findCurrentCommit{
 	background-color:rgba(128,128,128,0.1);
 }
 
-body.branchLabelsAlignedToGraph tr.commit td:first-child .gitRef:last-child{
+.gitRefSyncBtn{
+	display:inline-block;
+	height:18px;
+	line-height:18px;
+	margin-top:2px;
+	margin-left:-3px;
+	margin-right:5px;
+	padding:0 3px;
+	background-color:rgba(128,128,128,0.15);
+	border-radius:5px;
+	border:1px solid rgba(128,128,128,0.75);
+	vertical-align:top;
+	white-space:nowrap;
+	cursor:pointer;
+}
+.gitRefSyncBtn:hover{
+	background-color:rgba(128,128,128,0.35);
+}
+.gitRefSyncBtn > svg{
+	fill:var(--vscode-editor-foreground);
+	width:11px;
+	height:11px;
+	margin-top:3.5px;
+	vertical-align:top;
+}
+.gitRefSyncBtn.disabled{
+	cursor:not-allowed;
+}
+.gitRefSyncBtn.disabled:hover{
+	background-color:rgba(128,128,128,0.15);
+}
+.gitRefSyncBtn.disabled > svg{
+	fill:var(--vscode-disabledForeground, rgba(128,128,128,0.8));
+}
+.gitRefSyncBtn.disabled > svg + svg{
+	fill:var(--vscode-editorWarning-foreground, #cca700);
+	width:12px;
+	margin-left:2px;
+}
+
+body.branchLabelsAlignedToGraph tr.commit td:first-child .gitRef:last-child, body.branchLabelsAlignedToGraph tr.commit td:first-child .gitRefSyncBtn:last-child{
 	margin-right:0;
 }
 body.tagLabelsRightAligned .gitRef.tag{

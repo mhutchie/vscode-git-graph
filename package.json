@@ -989,6 +989,11 @@
 					"default": true,
 					"description": "Combine local and remote branch labels if they refer to the same branch, and are on the same commit."
 				},
+				"git-graph.referenceLabels.showSyncButtons": {
+					"type": "boolean",
+					"default": false,
+					"markdownDescription": "Show synchronisation buttons next to branch labels on the Git Graph View: an up arrow next to a local branch that can be pushed (it has commits that aren't on its remote branch, or it doesn't exist on any remote), and a down arrow next to a remote branch that can be pulled / fetched into its local branch (the local branch is behind, or doesn't exist). If a local branch and its remote branch have diverged, both buttons are shown disabled with an exclamation mark. Clicking a button opens the corresponding Push / Pull / Fetch dialog. Requires \"Show Remote Branches\" to be enabled on the Git Graph View."
+				},
 				"git-graph.repository.commits.fetchAvatars": {
 					"type": "boolean",
 					"default": false,

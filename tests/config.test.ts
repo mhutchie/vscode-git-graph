@@ -2335,6 +2335,52 @@ describe('Config', () => {
 			});
 		});
 
+		describe('showSyncButtons', () => {
+			it('Should return TRUE when the configuration value is TRUE', () => {
+				// Setup
+				vscode.mockExtensionSettingReturnValue('referenceLabels.showSyncButtons', true);
+
+				// Run
+				const value = config.referenceLabels.showSyncButtons;
+
+				// Assert
+				expect(workspaceConfiguration.get).toBeCalledWith('referenceLabels.showSyncButtons', false);
+				expect(value).toBe(true);
+			});
+
+			it('Should return FALSE when the configuration value is FALSE', () => {
+				// Setup
+				vscode.mockExtensionSettingReturnValue('referenceLabels.showSyncButtons', false);
+
+				// Run
+				const value = config.referenceLabels.showSyncButtons;
+
+				// Assert
+				expect(workspaceConfiguration.get).toBeCalledWith('referenceLabels.showSyncButtons', false);
+				expect(value).toBe(false);
+			});
+
+			it('Should return TRUE when the configuration value is truthy', () => {
+				// Setup
+				vscode.mockExtensionSettingReturnValue('referenceLabels.showSyncButtons', 5);
+
+				// Run
+				const value = config.referenceLabels.showSyncButtons;
+
+				// Assert
+				expect(value).toBe(true);
+			});
+
+			it('Should return the default value (FALSE) when the configuration value is not set', () => {
+				// Run
+				const value = config.referenceLabels.showSyncButtons;
+
+				// Assert
+				expect(workspaceConfiguration.get).toBeCalledWith('referenceLabels.showSyncButtons', false);
+				expect(value).toBe(false);
+			});
+		});
+
 		describe('branchLabelsAlignedToGraph & tagLabelsOnRight', () => {
 			it('Should return correct alignment values when the configuration value is "Normal"', () => {
 				// Setup

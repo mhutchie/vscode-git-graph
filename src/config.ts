@@ -353,6 +353,7 @@ class Config {
 		return {
 			branchLabelsAlignedToGraph: alignment === RefLabelAlignment.BranchesAlignedToGraphAndTagsOnRight,
 			combineLocalAndRemoteBranchLabels: !!this.getRenamedExtensionSetting('referenceLabels.combineLocalAndRemoteBranchLabels', 'combineLocalAndRemoteBranchLabels', true),
+			showSyncButtons: !!this.config.get('referenceLabels.showSyncButtons', false),
 			tagLabelsOnRight: alignment !== RefLabelAlignment.Normal
 		};
 	}

@@ -12,7 +12,7 @@ import * as path from 'path';
 import { ConfigurationChangeEvent } from 'vscode';
 import { DataSource, GitConfigKey } from '../src/dataSource';
 import { Logger } from '../src/logger';
-import { CommitOrdering, GitConfigLocation, GitPushBranchMode, GitResetMode, GitSignature, GitSignatureStatus, MergeActionOn, RebaseActionOn, TagType } from '../src/types';
+import { CommitOrdering, GitBranchSyncState, GitConfigLocation, GitPushBranchMode, GitResetMode, GitSignature, GitSignatureStatus, MergeActionOn, RebaseActionOn, TagType } from '../src/types';
 import * as utils from '../src/utils';
 import { EventEmitter } from '../src/utils/event';
 
@@ -2380,6 +2380,210 @@ describe('DataSource', () => {
 				tags: [],
 				moreCommitsAvailable: false,
 				error: 'error message'
+			});
+		});
+
+		describe('Branch Synchronisation Status (git-graph.referenceLabels.showSyncButtons)', () => {
+			const SEPARATOR = 'XX7Nal-YARtTpjCikii9nJxER19D6diSyk-AWkPb';
+			const HASH_A = '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b', HASH_B = '2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c', HASH_C = '3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d';
+			const HASH_NOT_DISPLAYED_1 = '4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e', HASH_NOT_DISPLAYED_2 = '5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f';
+			const mockLog = () => mockGitSuccessOnce(
+				[HASH_A + SEPARATOR + HASH_B, HASH_B + SEPARATOR + HASH_C, HASH_C + SEPARATOR]
+					.map((line, i) => line + SEPARATOR + 'Test Name' + SEPARATOR + 'test@mhutchie.com' + SEPARATOR + (1587559258 - i) + SEPARATOR + 'Commit Message ' + (3 - i) + '\n')
+					.join('')
+			);
+			const mockRefs = (refs: string[]) => mockGitSuccessOnce(HASH_A + ' HEAD\n' + refs.map((ref) => ref + '\n').join(''));
+			const getRevListCalls = () => spyOnSpawn.mock.calls.filter((call) => call[1][0] === 'rev-list').map((call) => call[1]);
+
+			beforeEach(() => {
+				vscode.mockExtensionSettingReturnValue('referenceLabels.showSyncButtons', true);
+				vscode.mockExtensionSettingReturnValue('repository.showUncommittedChanges', false);
+			});
+
+			it('Should annotate the branch labels that can be pushed, pulled, or have diverged', async () => {
+				// Setup
+				mockLog();
+				mockRefs([
+					HASH_A + ' refs/heads/master',
+					HASH_B + ' refs/heads/develop',
+					HASH_C + ' refs/heads/local-only',
+					HASH_C + ' refs/heads/behind',
+					HASH_B + ' refs/heads/diverged',
+					HASH_A + ' refs/heads/broken',
+					HASH_NOT_DISPLAYED_1 + ' refs/heads/not-displayed',
+					HASH_A + ' refs/remotes/origin/HEAD',
+					HASH_A + ' refs/remotes/origin/master',
+					HASH_C + ' refs/remotes/origin/develop',
+					HASH_B + ' refs/remotes/origin/remote-only',
+					HASH_A + ' refs/remotes/origin/behind',
+					HASH_C + ' refs/remotes/origin/diverged',
+					HASH_B + ' refs/remotes/origin/broken',
+					HASH_NOT_DISPLAYED_2 + ' refs/remotes/origin/not-displayed',
+					HASH_C + ' refs/remotes/unknown-remote/master'
+				]);
+				mockGitSuccessOnce('2\t0\n'); // develop...origin/develop
+				mockGitSuccessOnce('0\t3\n'); // behind...origin/behind
+				mockGitSuccessOnce('1\t2\n'); // diverged...origin/diverged
+				mockGitThrowingErrorOnce(); // broken...origin/broken
+
+				// Run
+				const result = await dataSource.getCommits('/path/to/repo', null, 300, true, true, false, false, CommitOrdering.Date, ['origin'], [], []);
+
+				// Assert
+				expect(result.error).toBeNull();
+				expect(result.commits.map((commit) => commit.syncStatus)).toStrictEqual([
+					{
+						heads: {},
+						remotes: {
+							'origin/behind': { state: GitBranchSyncState.Pull, counterpart: 'behind', ahead: 0, behind: 3 }
+						}
+					},
+					{
+						heads: {
+							'develop': { state: GitBranchSyncState.Push, counterpart: 'origin/develop', ahead: 2, behind: 0 },
+							'diverged': { state: GitBranchSyncState.Diverged, counterpart: 'origin/diverged', ahead: 1, behind: 2 }
+						},
+						remotes: {
+							'origin/remote-only': { state: GitBranchSyncState.Pull, counterpart: null, ahead: 0, behind: 0 }
+						}
+					},
+					{
+						heads: {
+							'local-only': { state: GitBranchSyncState.Push, counterpart: null, ahead: 0, behind: 0 }
+						},
+						remotes: {
+							'origin/diverged': { state: GitBranchSyncState.Diverged, counterpart: 'diverged', ahead: 1, behind: 2 }
+						}
+					}
+				]);
+				expect(getRevListCalls()).toEqual([
+					['rev-list', '--left-right', '--count', 'refs/heads/develop...refs/remotes/origin/develop'],
+					['rev-list', '--left-right', '--count', 'refs/heads/behind...refs/remotes/origin/behind'],
+					['rev-list', '--left-right', '--count', 'refs/heads/diverged...refs/remotes/origin/diverged'],
+					['rev-list', '--left-right', '--count', 'refs/heads/broken...refs/remotes/origin/broken']
+				]);
+			});
+
+			it('Should prioritise a diverged remote branch over a remote branch that can be pushed to (multiple remotes)', async () => {
+				// Setup
+				mockLog();
+				mockRefs([
+					HASH_A + ' refs/heads/feature1',
+					HASH_A + ' refs/heads/feature2',
+					HASH_B + ' refs/remotes/origin/feature1',
+					HASH_C + ' refs/remotes/upstream/feature1',
+					HASH_B + ' refs/remotes/origin/feature2',
+					HASH_C + ' refs/remotes/upstream/feature2'
+				]);
+				mockGitSuccessOnce('1\t1\n'); // feature1...origin/feature1
+				mockGitSuccessOnce('2\t0\n'); // feature1...upstream/feature1
+				mockGitSuccessOnce('2\t0\n'); // feature2...origin/feature2
+				mockGitSuccessOnce('1\t1\n'); // feature2...upstream/feature2
+
+				// Run
+				const result = await dataSource.getCommits('/path/to/repo', null, 300, true, true, false, false, CommitOrdering.Date, ['origin', 'upstream'], [], []);
+
+				// Assert
+				expect(result.commits[0].syncStatus).toStrictEqual({
+					heads: {
+						'feature1': { state: GitBranchSyncState.Diverged, counterpart: 'origin/feature1', ahead: 1, behind: 1 },
+						'feature2': { state: GitBranchSyncState.Diverged, counterpart: 'upstream/feature2', ahead: 1, behind: 1 }
+					},
+					remotes: {}
+				});
+				expect(result.commits[1].syncStatus).toStrictEqual({
+					heads: {},
+					remotes: {
+						'origin/feature1': { state: GitBranchSyncState.Diverged, counterpart: 'feature1', ahead: 1, behind: 1 }
+					}
+				});
+				expect(result.commits[2].syncStatus).toStrictEqual({
+					heads: {},
+					remotes: {
+						'upstream/feature2': { state: GitBranchSyncState.Diverged, counterpart: 'feature2', ahead: 1, behind: 1 }
+					}
+				});
+			});
+
+			it('Shouldn\'t annotate branches that are in sync with their remote branch', async () => {
+				// Setup
+				mockLog();
+				mockRefs([
+					HASH_A + ' refs/heads/master',
+					HASH_A + ' refs/remotes/origin/master',
+					HASH_B + ' refs/heads/develop',
+					HASH_B + ' refs/remotes/origin/develop',
+					HASH_C + ' refs/heads/same-commit',
+					HASH_A + ' refs/remotes/origin/same-commit'
+				]);
+				mockGitSuccessOnce('0\t0\n'); // same-commit...origin/same-commit
+
+				// Run
+				const result = await dataSource.getCommits('/path/to/repo', null, 300, true, true, false, false, CommitOrdering.Date, ['origin'], [], []);
+
+				// Assert
+				result.commits.forEach((commit) => expect(commit).not.toHaveProperty('syncStatus'));
+			});
+
+			it('Shouldn\'t annotate any branches when the repository has no remotes', async () => {
+				// Setup
+				mockLog();
+				mockRefs([HASH_A + ' refs/heads/master']);
+
+				// Run
+				const result = await dataSource.getCommits('/path/to/repo', null, 300, true, true, false, false, CommitOrdering.Date, [], [], []);
+
+				// Assert
+				result.commits.forEach((commit) => expect(commit).not.toHaveProperty('syncStatus'));
+				expect(getRevListCalls()).toEqual([]);
+			});
+
+			it('Shouldn\'t annotate any branches when remote branches aren\'t shown', async () => {
+				// Setup
+				mockLog();
+				mockRefs([HASH_A + ' refs/heads/master']);
+
+				// Run
+				const result = await dataSource.getCommits('/path/to/repo', null, 300, true, false, false, false, CommitOrdering.Date, ['origin'], [], []);
+
+				// Assert
+				result.commits.forEach((commit) => expect(commit).not.toHaveProperty('syncStatus'));
+				expect(getRevListCalls()).toEqual([]);
+			});
+
+			it('Shouldn\'t annotate any branches when the Extension Setting is disabled', async () => {
+				// Setup
+				vscode.mockExtensionSettingReturnValue('referenceLabels.showSyncButtons', false);
+				mockLog();
+				mockRefs([
+					HASH_A + ' refs/heads/master',
+					HASH_B + ' refs/remotes/origin/master',
+					HASH_C + ' refs/remotes/origin/remote-only'
+				]);
+
+				// Run
+				const result = await dataSource.getCommits('/path/to/repo', null, 300, true, true, false, false, CommitOrdering.Date, ['origin'], [], []);
+
+				// Assert
+				result.commits.forEach((commit) => expect(commit).not.toHaveProperty('syncStatus'));
+				expect(getRevListCalls()).toEqual([]);
+			});
+
+			it('Should ignore the counts when the output of git rev-list can\'t be parsed', async () => {
+				// Setup
+				mockLog();
+				mockRefs([
+					HASH_A + ' refs/heads/master',
+					HASH_B + ' refs/remotes/origin/master'
+				]);
+				mockGitSuccessOnce('unexpected output\n');
+
+				// Run
+				const result = await dataSource.getCommits('/path/to/repo', null, 300, true, true, false, false, CommitOrdering.Date, ['origin'], [], []);
+
+				// Assert
+				result.commits.forEach((commit) => expect(commit).not.toHaveProperty('syncStatus'));
+				expect(getRevListCalls()).toHaveLength(1);
 			});
 		});
 	});

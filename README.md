@@ -67,6 +67,7 @@ View a Git Graph of your repository, and easily perform Git actions from the gra
 * "Git Graph" launch button in the Status Bar
 * "Git Graph: View Git Graph" launch command in the Command Palette
 * Multiple Git Graph tabs (opt-in via `git-graph.allowMultipleTabs`), so that several repositories can be monitored side by side
+* Push / Pull buttons next to branch labels (opt-in via `git-graph.referenceLabels.showSyncButtons`), showing which branches are ahead of, behind, or have diverged from their remote branch
 
 ## Extension Settings
 
@@ -105,6 +106,7 @@ A summary of the Git Graph extension settings are:
 * **Reference Labels**:
     * **Alignment**: Specifies how branch and tag reference labels are aligned for each commit.
     * **Combine Local and Remote Branch Labels**: Combine local and remote branch labels if they refer to the same branch, and are on the same commit.
+    * **Show Sync Buttons**: Show an up arrow button next to local branches that can be pushed, and a down arrow button next to remote branches that can be pulled / fetched into their local branch. If a local branch and its remote branch have diverged, both buttons are disabled and show an exclamation mark. Default: `false`
 * **Repository**:
     * **Commits**:
         * **Fetch Avatars**: Fetch avatars of commit authors and committers.

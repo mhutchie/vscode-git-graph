@@ -839,7 +839,7 @@ class GitGraphView {
 
 		return '<span class="gitRefSyncBtn ' + (isLocalBranch ? 'push' : 'pull') + (isDiverged ? ' ' + CLASS_DISABLED : '') + '" data-action="' + (isLocalBranch ? 'push' : 'pull') + '" data-name="' + escapeHtml(branchName) + '"' +
 			(isLocalBranch ? '' : ' data-remote="' + escapeHtml(remote!) + '"') + ' title="' + escapeHtml(title) + '">' +
-			(isLocalBranch ? SVG_ICONS.arrowUp : SVG_ICONS.arrowDown) + (isDiverged ? SVG_ICONS.alert : '') + '</span>';
+			(isLocalBranch ? SVG_ICONS.syncArrowUp : SVG_ICONS.syncArrowDown) + (isDiverged ? SVG_ICONS.alert : '') + '</span>';
 	}
 
 	private renderTable() {

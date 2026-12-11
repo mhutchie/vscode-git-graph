@@ -11,6 +11,7 @@ class Dropdown {
 	private readonly showInfo: boolean;
 	private readonly multipleAllowed: boolean;
 	private readonly changeCallback: (values: string[]) => void;
+	private readonly optionContextMenuCallback: ((value: string) => void) | null;
 
 	private options: ReadonlyArray<DropdownOption> = [];
 	private optionsSelected: boolean[] = [];
@@ -33,12 +34,14 @@ class Dropdown {
 	 * @param multipleAllowed Can multiple items be selected.
 	 * @param dropdownType The type of content the dropdown is being used for.
 	 * @param changeCallback A callback to be invoked when the selected item(s) of the dropdown changes.
+	 * @param optionContextMenuCallback An optional callback to be invoked with the value of an item when it is right clicked.
 	 * @returns The Dropdown instance.
 	 */
-	constructor(id: string, showInfo: boolean, multipleAllowed: boolean, dropdownType: string, changeCallback: (values: string[]) => void) {
+	constructor(id: string, showInfo: boolean, multipleAllowed: boolean, dropdownType: string, changeCallback: (values: string[]) => void, optionContextMenuCallback: ((value: string) => void) | null = null) {
 		this.showInfo = showInfo;
 		this.multipleAllowed = multipleAllowed;
 		this.changeCallback = changeCallback;
+		this.optionContextMenuCallback = optionContextMenuCallback;
 		this.elem = document.getElementById(id)!;
 
 		this.menuElem = document.createElement('div');
@@ -85,7 +88,19 @@ class Dropdown {
 				}
 			}
 		}, true);
-		document.addEventListener('contextmenu', () => this.close(), true);
+		document.addEventListener('contextmenu', (e) => {
+			if (this.dropdownVisible && this.optionContextMenuCallback !== null && e.target) {
+				const option = <HTMLElement | null>(<HTMLElement>e.target).closest('.dropdownOption');
+				if (option !== null && option.parentNode === this.optionsElem && typeof option.dataset.id !== 'undefined') {
+					// An option was right clicked => invoke the callback instead of showing a context menu
+					handledEvent(e);
+					this.close();
+					this.optionContextMenuCallback(this.options[parseInt(option.dataset.id)].value);
+					return;
+				}
+			}
+			this.close();
+		}, true);
 		this.filterInput.addEventListener('keyup', () => this.filter());
 	}
 

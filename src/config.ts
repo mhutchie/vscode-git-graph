@@ -76,6 +76,13 @@ class Config {
 	}
 
 	/**
+	 * Get the value of the `git-graph.allowMultipleTabs` Extension Setting.
+	 */
+	get allowMultipleTabs() {
+		return !!this.config.get('allowMultipleTabs', false);
+	}
+
+	/**
 	 * Get the value of the `git-graph.contextMenuActionsVisibility` Extension Setting.
 	 */
 	get contextMenuActionsVisibility(): ContextMenuActionsVisibility {
@@ -346,6 +353,7 @@ class Config {
 		return {
 			branchLabelsAlignedToGraph: alignment === RefLabelAlignment.BranchesAlignedToGraphAndTagsOnRight,
 			combineLocalAndRemoteBranchLabels: !!this.getRenamedExtensionSetting('referenceLabels.combineLocalAndRemoteBranchLabels', 'combineLocalAndRemoteBranchLabels', true),
+			showSyncButtons: !!this.config.get('referenceLabels.showSyncButtons', false),
 			tagLabelsOnRight: alignment !== RefLabelAlignment.Normal
 		};
 	}
@@ -530,6 +538,13 @@ class Config {
 			: order === 'Name'
 				? RepoDropdownOrder.Name
 				: RepoDropdownOrder.WorkspaceFullPath;
+	}
+
+	/**
+	 * Get the value of the `git-graph.restoreTabsOnStartup` Extension Setting.
+	 */
+	get restoreTabsOnStartup() {
+		return !!this.config.get('restoreTabsOnStartup', false);
 	}
 
 	/**

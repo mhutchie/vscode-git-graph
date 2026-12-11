@@ -66,12 +66,16 @@ View a Git Graph of your repository, and easily perform Git actions from the gra
 * A broad range of configurable settings (e.g. graph style, branch colours, and more...). See the 'Extension Settings' section below for more information.
 * "Git Graph" launch button in the Status Bar
 * "Git Graph: View Git Graph" launch command in the Command Palette
+* Multiple Git Graph tabs (opt-in via `git-graph.allowMultipleTabs`), so that several repositories can be monitored side by side. Right click a repository in the "Repo" dropdown to open it in a new tab.
+* Git Graph tabs can be restored when Visual Studio Code is restarted (opt-in via `git-graph.restoreTabsOnStartup`)
+* Push / Pull buttons next to branch labels (opt-in via `git-graph.referenceLabels.showSyncButtons`), showing which branches are ahead of, behind, or have diverged from their remote branch
 
 ## Extension Settings
 
 Detailed information of all Git Graph settings is available [here](https://github.com/mhutchie/vscode-git-graph/wiki/Extension-Settings), including: descriptions, screenshots, default values and types.
 
 A summary of the Git Graph extension settings are:
+* **Allow Multiple Tabs**: Allow multiple Git Graph Views to be open at the same time, each in its own tab (e.g. to monitor several repositories side by side). Each tab is titled with the name of the repository it is showing, and opening Git Graph for a repository reveals the tab already showing it (or opens a new tab), and right clicking a repository in the "Repo" dropdown opens it in a new tab. Default: `false`
 * **Commit Details View**:
     * **Auto Center**: Automatically center the Commit Details View when it is opened.
     * **File View**:
@@ -103,6 +107,7 @@ A summary of the Git Graph extension settings are:
 * **Reference Labels**:
     * **Alignment**: Specifies how branch and tag reference labels are aligned for each commit.
     * **Combine Local and Remote Branch Labels**: Combine local and remote branch labels if they refer to the same branch, and are on the same commit.
+    * **Show Sync Buttons**: Show an up arrow button next to local branches that can be pushed, and a down arrow button next to remote branches that can be pulled / fetched into their local branch. If a local branch and its remote branch have diverged, both buttons are disabled and show an exclamation mark. Default: `false`
 * **Repository**:
     * **Commits**:
         * **Fetch Avatars**: Fetch avatars of commit authors and committers.
@@ -134,6 +139,7 @@ A summary of the Git Graph extension settings are:
         * **Tags**: Enables tag signing with GPG or X.509.
     * **Use Mailmap**: Respect [.mailmap](https://git-scm.com/docs/git-check-mailmap#_mapping_authors) files when displaying author & committer names and email addresses.
 * **Repository Dropdown Order**: Specifies the order that repositories are sorted in the repository dropdown on the Git Graph View (only visible when more than one repository exists in the current Visual Studio Code Workspace).
+* **Restore Tabs On Startup**: Restore the Git Graph tabs that were open when Visual Studio Code was closed (or the window was reloaded), each showing the repository it was showing. Takes effect after Visual Studio Code is restarted. Default: `false`
 * **Retain Context When Hidden**: Specifies if the Git Graph view Visual Studio Code context is kept when the panel is no longer visible (e.g. moved to background tab). Enabling this setting will make Git Graph load significantly faster when switching back to the Git Graph tab, however has a higher memory overhead.
 * **Show Status Bar Item**: Show a Status Bar Item that opens the Git Graph View when clicked.
 * **Source Code Provider Integration Location**: Specifies where the "View Git Graph" action appears on the title of SCM Providers.
@@ -156,6 +162,7 @@ This extension contributes the following commands:
 * `git-graph.removeGitRepository`: Git Graph: Remove Git Repository... _(used to remove repositories from Git Graph)_
 * `git-graph.resumeWorkspaceCodeReview`: Git Graph: Resume a specific Code Review in Workspace... _(used to open the Git Graph View to a Code Review that is already in progress)_
 * `git-graph.version`: Git Graph: Get Version Information
+* `git-graph.viewInNewTab`: Git Graph: View Git Graph in New Tab... _(used to open a repository in an additional Git Graph tab, requires `git-graph.allowMultipleTabs`)_
 
 ## Release Notes
 

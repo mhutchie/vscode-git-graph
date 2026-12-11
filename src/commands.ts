@@ -47,6 +47,7 @@ export class CommandManager extends Disposable {
 
 		// Register Extension Commands
 		this.registerCommand('git-graph.view', (arg) => this.view(arg));
+		this.registerCommand('git-graph.viewInNewTab', () => this.viewInNewTab());
 		this.registerCommand('git-graph.addGitRepository', () => this.addGitRepository());
 		this.registerCommand('git-graph.removeGitRepository', () => this.removeGitRepository());
 		this.registerCommand('git-graph.clearAvatarCache', () => this.clearAvatarCache());
@@ -121,6 +122,55 @@ export class CommandManager extends Disposable {
 		}
 
 		GitGraphView.createOrShow(this.context.extensionPath, this.dataSource, this.extensionState, this.avatarManager, this.repoManager, this.logger, loadRepo !== null ? { repo: loadRepo } : null);
+	}
+
+	/**
+	 * The method run when the `git-graph.viewInNewTab` command is invoked.
+	 */
+	private async viewInNewTab() {
+		if (!getConfig().allowMultipleTabs) {
+			const action = await vscode.window.showInformationMessage('Viewing Git Graph in a new tab requires the Git Graph Extension Setting "git-graph.allowMultipleTabs" to be enabled.', 'Enable Setting');
+			if (action !== 'Enable Setting') return;
+			try {
+				await vscode.workspace.getConfiguration('git-graph').update('allowMultipleTabs', true, vscode.ConfigurationTarget.Global);
+			} catch (_) {
+				showErrorMessage('Unable to enable the Git Graph Extension Setting "git-graph.allowMultipleTabs".');
+				return;
+			}
+		}
+
+		const repos = this.repoManager.getRepos();
+		const repoPaths = getSortedRepositoryPaths(repos, getConfig().repoDropdownOrder);
+		let loadRepo: string | null = null;
+
+		if (repoPaths.length > 1) {
+			const lastActiveRepo = this.extensionState.getLastActiveRepo();
+			const items: vscode.QuickPickItem[] = repoPaths.map((path) => ({
+				label: repos[path].name || getRepoName(path),
+				description: path
+			}));
+			const lastActiveRepoIndex = items.findIndex((item) => item.description === lastActiveRepo);
+			if (lastActiveRepoIndex > 0) {
+				items.unshift(items.splice(lastActiveRepoIndex, 1)[0]);
+			}
+
+			let item: vscode.QuickPickItem | undefined;
+			try {
+				item = await vscode.window.showQuickPick(items, {
+					placeHolder: 'Select the repository you want to view in a new Git Graph tab:',
+					canPickMany: false
+				});
+			} catch (_) {
+				showErrorMessage('An unexpected error occurred while running the command "View Git Graph in New Tab...".');
+				return;
+			}
+			if (!item || !item.description) return;
+			loadRepo = item.description;
+		} else if (repoPaths.length === 1) {
+			loadRepo = repoPaths[0];
+		}
+
+		GitGraphView.createOrShow(this.context.extensionPath, this.dataSource, this.extensionState, this.avatarManager, this.repoManager, this.logger, loadRepo !== null ? { repo: loadRepo } : null, true);
 	}
 
 	/**

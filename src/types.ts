@@ -11,6 +11,28 @@ export interface GitCommit {
 	readonly tags: ReadonlyArray<GitCommitTag>;
 	readonly remotes: ReadonlyArray<GitCommitRemote>;
 	readonly stash: GitCommitStash | null; // null => not a stash, otherwise => stash info
+	readonly syncStatus?: GitCommitSyncStatus; // Only defined when the commit has a branch label that can be synchronised with its counterpart (requires `git-graph.referenceLabels.showSyncButtons`)
+}
+
+/**
+ * The synchronisation status of the branch labels on a commit. Only branches that aren't in sync with their counterpart are included.
+ */
+export interface GitCommitSyncStatus {
+	readonly heads: { readonly [branchName: string]: GitBranchSyncStatus }; // Keyed by the local branch name (e.g. "feature")
+	readonly remotes: { readonly [remoteBranchName: string]: GitBranchSyncStatus }; // Keyed by the remote branch name (e.g. "origin/feature")
+}
+
+export interface GitBranchSyncStatus {
+	readonly state: GitBranchSyncState;
+	readonly counterpart: string | null; // The corresponding remote branch (for a local branch) or local branch (for a remote branch), or NULL if it doesn't exist
+	readonly ahead: number; // The number of commits on the local branch that aren't on the remote branch
+	readonly behind: number; // The number of commits on the remote branch that aren't on the local branch
+}
+
+export const enum GitBranchSyncState {
+	Push = 'push', // The local branch has commits that can be pushed (or doesn't exist on any remote)
+	Pull = 'pull', // The remote branch has commits that can be pulled into the local branch (or the local branch doesn't exist)
+	Diverged = 'diverged' // Both branches have commits that the other doesn't, so they can't be synchronised by a fast-forward
 }
 
 export interface GitCommitTag {
@@ -232,6 +254,7 @@ export interface GitGraphViewInitialState {
 }
 
 export interface GitGraphViewConfig {
+	readonly allowMultipleTabs: boolean;
 	readonly commitDetailsView: CommitDetailsViewConfig;
 	readonly commitOrdering: CommitOrdering;
 	readonly contextMenuActionsVisibility: ContextMenuActionsVisibility;
@@ -318,6 +341,7 @@ export interface OnRepoLoadConfig {
 export interface ReferenceLabelsConfig {
 	readonly branchLabelsAlignedToGraph: boolean;
 	readonly combineLocalAndRemoteBranchLabels: boolean;
+	readonly showSyncButtons: boolean;
 	readonly tagLabelsOnRight: boolean;
 }
 
@@ -1115,6 +1139,10 @@ export interface ResponseRenameBranch extends ResponseWithErrorInfo {
 	readonly command: 'renameBranch';
 }
 
+export interface RequestOpenRepoInNewTab extends RepoRequest {
+	readonly command: 'openRepoInNewTab';
+}
+
 export interface RequestRescanForRepos extends BaseMessage {
 	readonly command: 'rescanForRepos';
 }
@@ -1286,6 +1314,7 @@ export type RequestMessage =
 	| RequestOpenExternalDirDiff
 	| RequestOpenExternalUrl
 	| RequestOpenFile
+	| RequestOpenRepoInNewTab
 	| RequestOpenTerminal
 	| RequestPopStash
 	| RequestPruneRemote

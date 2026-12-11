@@ -36,7 +36,8 @@
 		"workspace"
 	],
 	"activationEvents": [
-		"*"
+		"*",
+		"onWebviewPanel:git-graph"
 	],
 	"main": "./out/extension.js",
 	"contributes": {
@@ -87,6 +88,12 @@
 			},
 			{
 				"category": "Git Graph",
+				"command": "git-graph.viewInNewTab",
+				"title": "View Git Graph in New Tab...",
+				"icon": "$(add)"
+			},
+			{
+				"category": "Git Graph",
 				"command": "git-graph.version",
 				"title": "Get Version Information"
 			},
@@ -102,6 +109,11 @@
 			"type": "object",
 			"title": "Git Graph",
 			"properties": {
+				"git-graph.allowMultipleTabs": {
+					"type": "boolean",
+					"default": false,
+					"markdownDescription": "Allow multiple Git Graph Views to be open at the same time, each in its own tab (e.g. to monitor several repositories side by side). When enabled: each tab is titled with the name of the repository it is showing, opening Git Graph for a repository reveals the tab already showing it (or opens a new tab if there isn't one), right clicking a repository in the \"Repo\" dropdown opens it in a new tab, and the command `Git Graph: View Git Graph in New Tab...` is available. When disabled, a single Git Graph View is reused for all repositories."
+				},
 				"git-graph.commitDetailsView.autoCenter": {
 					"type": "boolean",
 					"default": true,
@@ -978,6 +990,11 @@
 					"default": true,
 					"description": "Combine local and remote branch labels if they refer to the same branch, and are on the same commit."
 				},
+				"git-graph.referenceLabels.showSyncButtons": {
+					"type": "boolean",
+					"default": false,
+					"markdownDescription": "Show synchronisation buttons next to branch labels on the Git Graph View: an up arrow next to a local branch that can be pushed (it has commits that aren't on its remote branch, or it doesn't exist on any remote), and a down arrow next to a remote branch that can be pulled / fetched into its local branch (the local branch is behind, or doesn't exist). If a local branch and its remote branch have diverged, both buttons are shown disabled with an exclamation mark. Clicking a button opens the corresponding Push / Pull / Fetch dialog. Requires \"Show Remote Branches\" to be enabled on the Git Graph View."
+				},
 				"git-graph.repository.commits.fetchAvatars": {
 					"type": "boolean",
 					"default": false,
@@ -1131,6 +1148,11 @@
 					],
 					"default": "Workspace Full Path",
 					"description": "Specifies the order that repositories are sorted in the repository dropdown on the Git Graph View (only visible when more than one repository exists in the current Visual Studio Code Workspace)."
+				},
+				"git-graph.restoreTabsOnStartup": {
+					"type": "boolean",
+					"default": false,
+					"markdownDescription": "Restore the Git Graph tabs that were open when Visual Studio Code was closed (or the window was reloaded), each showing the repository it was showing. When disabled, Git Graph tabs are closed when Visual Studio Code is closed. Changes to this setting take effect after Visual Studio Code is restarted."
 				},
 				"git-graph.retainContextWhenHidden": {
 					"type": "boolean",
@@ -1488,6 +1510,10 @@
 				{
 					"command": "git-graph.openFile",
 					"when": "isInDiffEditor && resourceScheme == git-graph && git-graph:codiconsSupported"
+				},
+				{
+					"command": "git-graph.viewInNewTab",
+					"when": "config.git-graph.allowMultipleTabs"
 				}
 			],
 			"editor/title": [
@@ -1495,6 +1521,11 @@
 					"command": "git-graph.openFile",
 					"group": "navigation",
 					"when": "isInDiffEditor && resourceScheme == git-graph && git-graph:codiconsSupported"
+				},
+				{
+					"command": "git-graph.viewInNewTab",
+					"group": "navigation",
+					"when": "activeWebviewPanelId == 'git-graph' && config.git-graph.allowMultipleTabs && git-graph:codiconsSupported"
 				}
 			],
 			"scm/title": [

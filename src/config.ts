@@ -541,6 +541,13 @@ class Config {
 	}
 
 	/**
+	 * Get the value of the `git-graph.restoreTabsOnStartup` Extension Setting.
+	 */
+	get restoreTabsOnStartup() {
+		return !!this.config.get('restoreTabsOnStartup', false);
+	}
+
+	/**
 	 * Get the value of the `git-graph.retainContextWhenHidden` Extension Setting.
 	 */
 	get retainContextWhenHidden() {

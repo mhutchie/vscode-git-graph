@@ -254,6 +254,7 @@ export interface GitGraphViewInitialState {
 }
 
 export interface GitGraphViewConfig {
+	readonly allowMultipleTabs: boolean;
 	readonly commitDetailsView: CommitDetailsViewConfig;
 	readonly commitOrdering: CommitOrdering;
 	readonly contextMenuActionsVisibility: ContextMenuActionsVisibility;
@@ -1138,6 +1139,10 @@ export interface ResponseRenameBranch extends ResponseWithErrorInfo {
 	readonly command: 'renameBranch';
 }
 
+export interface RequestOpenRepoInNewTab extends RepoRequest {
+	readonly command: 'openRepoInNewTab';
+}
+
 export interface RequestRescanForRepos extends BaseMessage {
 	readonly command: 'rescanForRepos';
 }
@@ -1309,6 +1314,7 @@ export type RequestMessage =
 	| RequestOpenExternalDirDiff
 	| RequestOpenExternalUrl
 	| RequestOpenFile
+	| RequestOpenRepoInNewTab
 	| RequestOpenTerminal
 	| RequestPopStash
 	| RequestPruneRemote

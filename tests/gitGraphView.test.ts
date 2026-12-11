@@ -777,6 +777,36 @@ describe('GitGraphView', () => {
 				expect(mockedWebviewPanel.panel.title).toBe('Git Graph: Renamed');
 			});
 
+			it('Should open the repository right clicked in the "Repo" dropdown in a new tab, in the same column as the view', () => {
+				// Setup
+				openView({ repo: '/path/to/repo1' });
+				const mockedWebviewPanel1 = vscode.getMockedWebviewPanel(0);
+				Object.assign(mockedWebviewPanel1.panel, { viewColumn: vscode.ViewColumn.Two });
+
+				// Run
+				mockedWebviewPanel1.mocks.panel.webview.onDidReceiveMessage({
+					command: 'openRepoInNewTab',
+					repo: '/path/to/repo1'
+				});
+
+				// Assert
+				expect(vscode.window.createWebviewPanel).toHaveBeenCalledTimes(2);
+				expect(vscode.window.createWebviewPanel).toHaveBeenLastCalledWith('git-graph', 'Git Graph', vscode.ViewColumn.Two, expect.anything());
+				const mockedWebviewPanel2 = vscode.getMockedWebviewPanel(1);
+				expect(mockedWebviewPanel2.panel.webview.html).toContain('"loadViewTo":{"repo":"/path/to/repo1"}');
+				expect(mockedWebviewPanel2.panel.title).toBe('Git Graph: repo1');
+				expect(GitGraphView.currentPanel!['panel']).toBe(mockedWebviewPanel2.panel);
+				expect(mockedWebviewPanel1.panel.reveal).not.toHaveBeenCalled();
+			});
+
+			it('Should tell the front-end that repositories can be opened in a new tab', () => {
+				// Run
+				openView({ repo: '/path/to/repo1' });
+
+				// Assert
+				expect(vscode.getMockedWebviewPanel(0).panel.webview.html).toContain('"allowMultipleTabs":true');
+			});
+
 			it('Should reuse the most recently active Git Graph View after the setting is disabled', () => {
 				// Setup
 				openView({ repo: '/path/to/repo1' });
@@ -791,6 +821,133 @@ describe('GitGraphView', () => {
 				expect(vscode.getMockedWebviewPanel(0).panel.reveal).not.toHaveBeenCalled();
 				expect(vscode.getMockedWebviewPanel(1).panel.reveal).toHaveBeenCalledTimes(1);
 			});
+		});
+	});
+
+	describe('Restoring Tabs (git-graph.restoreTabsOnStartup)', () => {
+		const multiRepos = {
+			'/path/to/repo1': mockRepoState({ name: null, workspaceFolderIndex: 0 }),
+			'/path/to/repo2': mockRepoState({ name: 'Custom Name', workspaceFolderIndex: 1 })
+		};
+		const registerSerializer = () => GitGraphView.registerSerializer('/path/to/extension', dataSource, extensionState, avatarManager, repoManager, logger);
+		const deserialize = (panel: any, state: any) => {
+			const serializer = vscode.window.registerWebviewPanelSerializer.mock.calls[0][1];
+			return serializer.deserializeWebviewPanel(panel, state);
+		};
+
+		beforeEach(() => {
+			vscode.mockExtensionSettingReturnValue('restoreTabsOnStartup', true);
+			vscode.mockExtensionSettingReturnValue('allowMultipleTabs', true);
+			spyOnGetRepos.mockReturnValue(multiRepos);
+		});
+
+		afterEach(() => {
+			spyOnGetRepos.mockReturnValue({ '/path/to/repo': mockRepoState() });
+		});
+
+		it('Shouldn\'t register a serializer when the setting is disabled', () => {
+			// Setup
+			vscode.mockExtensionSettingReturnValue('restoreTabsOnStartup', false);
+
+			// Run
+			const disposable = registerSerializer();
+
+			// Assert
+			expect(vscode.window.registerWebviewPanelSerializer).not.toHaveBeenCalled();
+			expect(() => disposable.dispose()).not.toThrow();
+		});
+
+		it('Should register a serializer for Git Graph Views when the setting is enabled', () => {
+			// Run
+			const disposable = registerSerializer();
+
+			// Assert
+			expect(vscode.window.registerWebviewPanelSerializer).toHaveBeenCalledWith('git-graph', { deserializeWebviewPanel: expect.any(Function) });
+			expect(disposable).toBe(vscode.window.registerWebviewPanelSerializer.mock.results[0].value);
+		});
+
+		it('Should restore a Git Graph View to the repository it was displaying', async () => {
+			// Setup
+			registerSerializer();
+			const panel = vscode.window.createWebviewPanel('git-graph', 'Git Graph', vscode.ViewColumn.One, {});
+			vscode.window.createWebviewPanel.mockClear();
+
+			// Run
+			await deserialize(panel, { currentRepo: '/path/to/repo2', currentRepoLoading: false });
+
+			// Assert
+			expect(vscode.window.createWebviewPanel).not.toHaveBeenCalled();
+			expect(GitGraphView.openViews).toHaveLength(1);
+			expect(GitGraphView.currentPanel!['panel']).toBe(panel);
+			expect(panel.webview.options).toStrictEqual({
+				enableScripts: true,
+				localResourceRoots: [vscode.Uri.file(path.join('/path/to/extension', 'media'))]
+			});
+			expect(panel.webview.html).toContain('"loadViewTo":{"repo":"/path/to/repo2"}');
+			expect(panel.title).toBe('Git Graph: Custom Name');
+			expect(panel.iconPath).toStrictEqual(vscode.Uri.file(path.join('/path/to/extension', 'resources', 'webview-icon.svg')));
+			expect(spyOnLog).toHaveBeenCalledWith('Restored Git Graph View (active repo: /path/to/repo2)');
+		});
+
+		it('Should restore a Git Graph View without a repository, when the repository it was displaying is no longer known', async () => {
+			// Setup
+			registerSerializer();
+			const panel = vscode.window.createWebviewPanel('git-graph', 'Git Graph', vscode.ViewColumn.One, {});
+
+			// Run
+			await deserialize(panel, { currentRepo: '/path/to/removed-repo' });
+
+			// Assert
+			expect(panel.webview.html).toContain('"loadViewTo":null');
+			expect(panel.title).toBe('Git Graph');
+			expect(spyOnLog).toHaveBeenCalledWith('Restored Git Graph View');
+		});
+
+		it('Should restore a Git Graph View without a repository, when no state was saved', async () => {
+			// Setup
+			registerSerializer();
+			const panel1 = vscode.window.createWebviewPanel('git-graph', 'Git Graph', vscode.ViewColumn.One, {});
+			const panel2 = vscode.window.createWebviewPanel('git-graph', 'Git Graph', vscode.ViewColumn.One, {});
+
+			// Run
+			await deserialize(panel1, undefined);
+			await deserialize(panel2, null);
+
+			// Assert
+			expect(panel1.webview.html).toContain('"loadViewTo":null');
+			expect(panel2.webview.html).toContain('"loadViewTo":null');
+			expect(GitGraphView.openViews).toHaveLength(2);
+		});
+
+		it('Should only make a restored Git Graph View the most recently active view if it is active', async () => {
+			// Setup
+			registerSerializer();
+			const activePanel = vscode.window.createWebviewPanel('git-graph', 'Git Graph', vscode.ViewColumn.One, {});
+			const backgroundPanel = vscode.window.createWebviewPanel('git-graph', 'Git Graph', vscode.ViewColumn.One, {});
+			Object.assign(backgroundPanel, { active: false, visible: false });
+
+			// Run
+			await deserialize(activePanel, { currentRepo: '/path/to/repo1' });
+			await deserialize(backgroundPanel, { currentRepo: '/path/to/repo2' });
+
+			// Assert
+			expect(GitGraphView.openViews.map((view) => view['panel'])).toStrictEqual([activePanel, backgroundPanel]);
+			expect(GitGraphView.openViews[1]['isPanelVisible']).toBe(false);
+		});
+
+		it('Should reuse a restored Git Graph View when its repository is opened', async () => {
+			// Setup
+			registerSerializer();
+			const panel = vscode.window.createWebviewPanel('git-graph', 'Git Graph', vscode.ViewColumn.One, {});
+			vscode.window.createWebviewPanel.mockClear();
+			await deserialize(panel, { currentRepo: '/path/to/repo1' });
+
+			// Run
+			GitGraphView.createOrShow('/path/to/extension', dataSource, extensionState, avatarManager, repoManager, logger, { repo: '/path/to/repo1' });
+
+			// Assert
+			expect(vscode.window.createWebviewPanel).not.toHaveBeenCalled();
+			expect(panel.reveal).toHaveBeenCalledTimes(1);
 		});
 	});
 

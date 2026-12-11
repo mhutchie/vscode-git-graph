@@ -2931,6 +2931,8 @@ describe('Config', () => {
 		});
 	});
 
+	describe('restoreTabsOnStartup', testBooleanExtensionSetting('restoreTabsOnStartup', 'restoreTabsOnStartup', false));
+
 	describe('retainContextWhenHidden', testBooleanExtensionSetting('retainContextWhenHidden', 'retainContextWhenHidden', true));
 
 	describe('showStatusBarItem', testBooleanExtensionSetting('showStatusBarItem', 'showStatusBarItem', true));

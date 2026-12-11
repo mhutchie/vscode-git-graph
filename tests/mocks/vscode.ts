@@ -173,7 +173,8 @@ export const window = {
 	showInformationMessage: jest.fn(),
 	showOpenDialog: jest.fn(),
 	showQuickPick: jest.fn(),
-	showSaveDialog: jest.fn()
+	showSaveDialog: jest.fn(),
+	registerWebviewPanelSerializer: jest.fn((_viewType: string, _serializer: vscode.WebviewPanelSerializer) => ({ dispose: jest.fn() }))
 };
 
 export const workspace = {

@@ -36,7 +36,8 @@
 		"workspace"
 	],
 	"activationEvents": [
-		"*"
+		"*",
+		"onWebviewPanel:git-graph"
 	],
 	"main": "./out/extension.js",
 	"contributes": {
@@ -111,7 +112,7 @@
 				"git-graph.allowMultipleTabs": {
 					"type": "boolean",
 					"default": false,
-					"markdownDescription": "Allow multiple Git Graph Views to be open at the same time, each in its own tab (e.g. to monitor several repositories side by side). When enabled: each tab is titled with the name of the repository it is showing, opening Git Graph for a repository reveals the tab already showing it (or opens a new tab if there isn't one), and the command `Git Graph: View Git Graph in New Tab...` is available. When disabled, a single Git Graph View is reused for all repositories."
+					"markdownDescription": "Allow multiple Git Graph Views to be open at the same time, each in its own tab (e.g. to monitor several repositories side by side). When enabled: each tab is titled with the name of the repository it is showing, opening Git Graph for a repository reveals the tab already showing it (or opens a new tab if there isn't one), right clicking a repository in the \"Repo\" dropdown opens it in a new tab, and the command `Git Graph: View Git Graph in New Tab...` is available. When disabled, a single Git Graph View is reused for all repositories."
 				},
 				"git-graph.commitDetailsView.autoCenter": {
 					"type": "boolean",
@@ -1147,6 +1148,11 @@
 					],
 					"default": "Workspace Full Path",
 					"description": "Specifies the order that repositories are sorted in the repository dropdown on the Git Graph View (only visible when more than one repository exists in the current Visual Studio Code Workspace)."
+				},
+				"git-graph.restoreTabsOnStartup": {
+					"type": "boolean",
+					"default": false,
+					"markdownDescription": "Restore the Git Graph tabs that were open when Visual Studio Code was closed (or the window was reloaded), each showing the repository it was showing. When disabled, Git Graph tabs are closed when Visual Studio Code is closed. Changes to this setting take effect after Visual Studio Code is restarted."
 				},
 				"git-graph.retainContextWhenHidden": {
 					"type": "boolean",

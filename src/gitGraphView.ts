@@ -64,9 +64,10 @@ export class GitGraphView extends Disposable {
 	 * @param logger The Git Graph Logger instance.
 	 * @param loadViewTo What to load the view to.
 	 * @param openInNewTab Should a new Git Graph View be created, even if one already exists (only applies when `git-graph.allowMultipleTabs` is enabled).
+	 * @param viewColumn The column to show the view in. If not specified, the column of the active text editor is used.
 	 */
-	public static createOrShow(extensionPath: string, dataSource: DataSource, extensionState: ExtensionState, avatarManager: AvatarManager, repoManager: RepoManager, logger: Logger, loadViewTo: LoadGitGraphViewTo, openInNewTab: boolean = false) {
-		const column = vscode.window.activeTextEditor ? vscode.window.activeTextEditor.viewColumn : undefined;
+	public static createOrShow(extensionPath: string, dataSource: DataSource, extensionState: ExtensionState, avatarManager: AvatarManager, repoManager: RepoManager, logger: Logger, loadViewTo: LoadGitGraphViewTo, openInNewTab: boolean = false, viewColumn?: vscode.ViewColumn) {
+		const column = typeof viewColumn !== 'undefined' ? viewColumn : vscode.window.activeTextEditor ? vscode.window.activeTextEditor.viewColumn : undefined;
 		const existingView = GitGraphView.getViewToReuse(loadViewTo, getConfig().allowMultipleTabs, openInNewTab);
 
 		if (existingView) {
@@ -84,8 +85,65 @@ export class GitGraphView extends Disposable {
 			existingView.markAsMostRecentlyActive();
 		} else {
 			// If a suitable Git Graph panel doesn't already exist
-			GitGraphView.views.unshift(new GitGraphView(extensionPath, dataSource, extensionState, avatarManager, repoManager, logger, loadViewTo, column));
+			const config = getConfig();
+			const panel = vscode.window.createWebviewPanel('git-graph', 'Git Graph', column || vscode.ViewColumn.One, {
+				enableScripts: true,
+				localResourceRoots: [vscode.Uri.file(path.join(extensionPath, 'media'))],
+				retainContextWhenHidden: config.retainContextWhenHidden
+			});
+			GitGraphView.views.unshift(new GitGraphView(extensionPath, dataSource, extensionState, avatarManager, repoManager, logger, loadViewTo, panel));
 		}
+	}
+
+	/**
+	 * Register the serializer that restores the Git Graph Views that were open when Visual Studio Code was closed (or the
+	 * window was reloaded). The serializer is only registered if the Extension Setting `git-graph.restoreTabsOnStartup` is
+	 * enabled, otherwise Visual Studio Code closes the Git Graph Views (i.e. the original behaviour).
+	 * @param extensionPath The absolute file path of the directory containing the extension.
+	 * @param dataSource The Git Graph DataSource instance.
+	 * @param extensionState The Git Graph ExtensionState instance.
+	 * @param avatarManger The Git Graph AvatarManager instance.
+	 * @param repoManager The Git Graph RepoManager instance.
+	 * @param logger The Git Graph Logger instance.
+	 * @returns A Disposable that unregisters the serializer.
+	 */
+	public static registerSerializer(extensionPath: string, dataSource: DataSource, extensionState: ExtensionState, avatarManager: AvatarManager, repoManager: RepoManager, logger: Logger): vscode.Disposable {
+		if (!getConfig().restoreTabsOnStartup) {
+			return toDisposable(() => { });
+		}
+		return vscode.window.registerWebviewPanelSerializer('git-graph', {
+			deserializeWebviewPanel: (panel: vscode.WebviewPanel, state: any) => {
+				GitGraphView.revive(extensionPath, dataSource, extensionState, avatarManager, repoManager, logger, panel, state);
+				return Promise.resolve();
+			}
+		});
+	}
+
+	/**
+	 * Restore a Git Graph View in a Webview Panel that was restored by Visual Studio Code.
+	 * @param extensionPath The absolute file path of the directory containing the extension.
+	 * @param dataSource The Git Graph DataSource instance.
+	 * @param extensionState The Git Graph ExtensionState instance.
+	 * @param avatarManger The Git Graph AvatarManager instance.
+	 * @param repoManager The Git Graph RepoManager instance.
+	 * @param logger The Git Graph Logger instance.
+	 * @param panel The restored Webview Panel.
+	 * @param state The state that the front-end of the view saved before it was closed.
+	 */
+	private static revive(extensionPath: string, dataSource: DataSource, extensionState: ExtensionState, avatarManager: AvatarManager, repoManager: RepoManager, logger: Logger, panel: vscode.WebviewPanel, state: any) {
+		const repo = typeof state === 'object' && state !== null && typeof state.currentRepo === 'string' && typeof repoManager.getRepos()[state.currentRepo] !== 'undefined'
+			? <string>state.currentRepo
+			: null;
+		panel.webview.options = {
+			enableScripts: true,
+			localResourceRoots: [vscode.Uri.file(path.join(extensionPath, 'media'))]
+		};
+		const view = new GitGraphView(extensionPath, dataSource, extensionState, avatarManager, repoManager, logger, repo !== null ? { repo: repo } : null, panel);
+		GitGraphView.views.push(view);
+		if (panel.active) {
+			view.markAsMostRecentlyActive();
+		}
+		logger.log('Restored Git Graph View' + (repo !== null ? ' (active repo: ' + repo + ')' : ''));
 	}
 
 	/**
@@ -128,9 +186,9 @@ export class GitGraphView extends Disposable {
 	 * @param repoManager The Git Graph RepoManager instance.
 	 * @param logger The Git Graph Logger instance.
 	 * @param loadViewTo What to load the view to.
-	 * @param column The column the view should be loaded in.
+	 * @param panel The Webview Panel to display the view in.
 	 */
-	private constructor(extensionPath: string, dataSource: DataSource, extensionState: ExtensionState, avatarManager: AvatarManager, repoManager: RepoManager, logger: Logger, loadViewTo: LoadGitGraphViewTo, column: vscode.ViewColumn | undefined) {
+	private constructor(extensionPath: string, dataSource: DataSource, extensionState: ExtensionState, avatarManager: AvatarManager, repoManager: RepoManager, logger: Logger, loadViewTo: LoadGitGraphViewTo, panel: vscode.WebviewPanel) {
 		super();
 		this.extensionPath = extensionPath;
 		this.avatarManager = avatarManager;
@@ -141,13 +199,9 @@ export class GitGraphView extends Disposable {
 		this.loadViewTo = loadViewTo;
 		this.displayedRepo = loadViewTo !== null ? loadViewTo.repo : null;
 
-		const config = getConfig();
-		this.panel = vscode.window.createWebviewPanel('git-graph', 'Git Graph', column || vscode.ViewColumn.One, {
-			enableScripts: true,
-			localResourceRoots: [vscode.Uri.file(path.join(extensionPath, 'media'))],
-			retainContextWhenHidden: config.retainContextWhenHidden
-		});
-		this.panel.iconPath = config.tabIconColourTheme === TabIconColourTheme.Colour
+		this.panel = panel;
+		this.isPanelVisible = panel.visible;
+		this.panel.iconPath = getConfig().tabIconColourTheme === TabIconColourTheme.Colour
 			? this.getResourcesUri('webview-icon.svg')
 			: {
 				light: this.getResourcesUri('webview-icon-light.svg'),
@@ -607,6 +661,9 @@ export class GitGraphView extends Disposable {
 					error: await this.dataSource.renameBranch(msg.repo, msg.oldName, msg.newName)
 				});
 				break;
+			case 'openRepoInNewTab':
+				GitGraphView.createOrShow(this.extensionPath, this.dataSource, this.extensionState, this.avatarManager, this.repoManager, this.logger, { repo: msg.repo }, true, this.panel.viewColumn);
+				break;
 			case 'rescanForRepos':
 				if (!(await this.repoManager.searchWorkspaceForRepos())) {
 					showErrorMessage('No Git repositories were found in the current workspace.');
@@ -751,6 +808,7 @@ export class GitGraphView extends Disposable {
 		const config = getConfig(), nonce = getNonce();
 		const initialState: GitGraphViewInitialState = {
 			config: {
+				allowMultipleTabs: config.allowMultipleTabs,
 				commitDetailsView: config.commitDetailsView,
 				commitOrdering: config.commitOrder,
 				contextMenuActionsVisibility: config.contextMenuActionsVisibility,

@@ -81,7 +81,9 @@ class GitGraphView {
 
 		this.repoDropdown = new Dropdown('repoDropdown', true, false, 'Repos', (values) => {
 			this.loadRepo(values[0]);
-		});
+		}, this.config.allowMultipleTabs ? (repo) => {
+			sendMessage({ command: 'openRepoInNewTab', repo: repo });
+		} : null);
 
 		this.branchDropdown = new Dropdown('branchDropdown', false, true, 'Branches', (values) => {
 			this.currentBranches = values;

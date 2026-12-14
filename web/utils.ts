@@ -74,6 +74,7 @@ const COLUMN_LEFT_RIGHT_PADDING = 24;
 
 const CLASS_ACTIVE = 'active';
 const CLASS_BRANCH_LABELS_ALIGNED_TO_GRAPH = 'branchLabelsAlignedToGraph';
+const CLASS_COMMIT_COMPARISON_RANGE = 'commitComparisonRange';
 const CLASS_COMMIT_DETAILS_OPEN = 'commitDetailsOpen';
 const CLASS_DISABLED = 'disabled';
 const CLASS_ENABLED = 'enabled';

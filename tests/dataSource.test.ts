@@ -3596,6 +3596,7 @@ describe('DataSource', () => {
 			mockGitSuccessOnce(['M', 'dir/modified.txt', 'R051', 'dir/renamed-old.txt', 'dir/renamed-new.txt', 'A', 'added.txt', ''].join('\0'));
 			mockGitSuccessOnce(['1	1	dir/modified.txt', '1	2	', 'dir/renamed-old.txt', 'dir/renamed-new.txt', '2	0	added.txt', ''].join('\0'));
 			mockGitSuccessOnce(['MM dir/modified.txt', 'A  added.txt', '?? untracked.txt'].join('\0'));
+			mockGitSuccessOnce(['b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0', 'c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0', ''].join('\n'));
 			vscode.mockExtensionSettingReturnValue('repository.showUntrackedFiles', true);
 
 			// Run
@@ -3633,18 +3634,24 @@ describe('DataSource', () => {
 						type: 'U'
 					}
 				],
+				relatedCommits: [
+					'b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0',
+					'c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0'
+				],
 				error: null
 			});
-			expect(spyOnSpawn).toBeCalledTimes(3);
+			expect(spyOnSpawn).toBeCalledTimes(4);
 			expect(spyOnSpawn).toBeCalledWith('/path/to/git', ['diff', '--name-status', '--find-renames', '--diff-filter=AMDR', '-z', '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b'], expect.objectContaining({ cwd: '/path/to/repo' }));
 			expect(spyOnSpawn).toBeCalledWith('/path/to/git', ['diff', '--numstat', '--find-renames', '--diff-filter=AMDR', '-z', '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b'], expect.objectContaining({ cwd: '/path/to/repo' }));
 			expect(spyOnSpawn).toBeCalledWith('/path/to/git', ['status', '-s', '--untracked-files=all', '--porcelain', '-z'], expect.objectContaining({ cwd: '/path/to/repo' }));
+			expect(spyOnSpawn).toBeCalledWith('/path/to/git', ['rev-list', '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b...HEAD', '--'], expect.objectContaining({ cwd: '/path/to/repo' }));
 		});
 
 		it('Should return the commit comparison (between two commits)', async () => {
 			// Setup
 			mockGitSuccessOnce(['M', 'dir/modified.txt', 'R051', 'dir/renamed-old.txt', 'dir/renamed-new.txt', 'A', 'added.txt', ''].join('\0'));
 			mockGitSuccessOnce(['1	1	dir/modified.txt', '1	2	', 'dir/renamed-old.txt', 'dir/renamed-new.txt', '2	0	added.txt', ''].join('\0'));
+			mockGitSuccessOnce(['b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0', ''].join('\n'));
 
 			// Run
 			const result = await dataSource.getCommitComparison('/path/to/repo', '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b', 'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2');
@@ -3674,11 +3681,28 @@ describe('DataSource', () => {
 						type: 'A'
 					}
 				],
+				relatedCommits: ['b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0'],
 				error: null
 			});
-			expect(spyOnSpawn).toBeCalledTimes(2);
+			expect(spyOnSpawn).toBeCalledTimes(3);
 			expect(spyOnSpawn).toBeCalledWith('/path/to/git', ['diff', '--name-status', '--find-renames', '--diff-filter=AMDR', '-z', '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b', 'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2'], expect.objectContaining({ cwd: '/path/to/repo' }));
 			expect(spyOnSpawn).toBeCalledWith('/path/to/git', ['diff', '--numstat', '--find-renames', '--diff-filter=AMDR', '-z', '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b', 'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2'], expect.objectContaining({ cwd: '/path/to/repo' }));
+			expect(spyOnSpawn).toBeCalledWith('/path/to/git', ['rev-list', '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b...a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2', '--'], expect.objectContaining({ cwd: '/path/to/repo' }));
+		});
+
+		it('Should return the commit comparison when git rev-list fails', async () => {
+			// Setup
+			mockGitSuccessOnce(['M', 'dir/modified.txt', ''].join('\0'));
+			mockGitSuccessOnce(['1	1	dir/modified.txt', ''].join('\0'));
+			mockGitThrowingErrorOnce();
+
+			// Run
+			const result = await dataSource.getCommitComparison('/path/to/repo', '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b', 'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2');
+
+			// Assert
+			expect(result.error).toBeNull();
+			expect(result.fileChanges).toHaveLength(1);
+			expect(result.relatedCommits).toStrictEqual([]);
 		});
 
 		it('Should return an error message thrown by git (when thrown by git diff --name-status)', async () => {
@@ -3686,6 +3710,7 @@ describe('DataSource', () => {
 			mockGitThrowingErrorOnce();
 			mockGitSuccessOnce(['1	1	dir/modified.txt', '1	2	', 'dir/renamed-old.txt', 'dir/renamed-new.txt', '2	0	added.txt', ''].join('\0'));
 			mockGitSuccessOnce(['MM dir/modified.txt', 'A  added.txt', '?? untracked.txt'].join('\0'));
+			mockGitSuccessOnce('');
 			vscode.mockExtensionSettingReturnValue('repository.showUntrackedFiles', true);
 
 			// Run
@@ -3694,6 +3719,7 @@ describe('DataSource', () => {
 			// Assert
 			expect(result).toStrictEqual({
 				fileChanges: [],
+				relatedCommits: [],
 				error: 'error message'
 			});
 		});
@@ -3703,6 +3729,7 @@ describe('DataSource', () => {
 			mockGitSuccessOnce(['M', 'dir/modified.txt', 'R051', 'dir/renamed-old.txt', 'dir/renamed-new.txt', 'A', 'added.txt', ''].join('\0'));
 			mockGitThrowingErrorOnce();
 			mockGitSuccessOnce(['MM dir/modified.txt', 'A  added.txt', '?? untracked.txt'].join('\0'));
+			mockGitSuccessOnce('');
 			vscode.mockExtensionSettingReturnValue('repository.showUntrackedFiles', true);
 
 			// Run
@@ -3711,6 +3738,7 @@ describe('DataSource', () => {
 			// Assert
 			expect(result).toStrictEqual({
 				fileChanges: [],
+				relatedCommits: [],
 				error: 'error message'
 			});
 		});
@@ -3720,12 +3748,14 @@ describe('DataSource', () => {
 			mockGitSuccessOnce(['M', 'dir/modified.txt', 'R051', 'dir/renamed-old.txt', 'dir/renamed-new.txt', 'A', 'added.txt', ''].join('\0'));
 			mockGitSuccessOnce(['1	1	dir/modified.txt', '1	2	', 'dir/renamed-old.txt', 'dir/renamed-new.txt', '2	0	added.txt', ''].join('\0'));
 			mockGitThrowingErrorOnce();
+			mockGitSuccessOnce('');
 
 			// Run
 			const result = await dataSource.getCommitComparison('/path/to/repo', '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b', utils.UNCOMMITTED);
 
 			expect(result).toStrictEqual({
 				fileChanges: [],
+				relatedCommits: [],
 				error: 'error message'
 			});
 		});

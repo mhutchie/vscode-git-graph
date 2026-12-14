@@ -1083,7 +1083,7 @@ describe('GitGraphView', () => {
 		describe('compareCommits', () => {
 			it('Should get the data for the Commit Details View (Comparison)', async () => {
 				// Setup
-				const getCommitComparisonResolvedValue = { fileChanges: [], error: null };
+				const getCommitComparisonResolvedValue = { fileChanges: [], relatedCommits: ['b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0'], error: null };
 				const getCodeReviewResolvedValue: CodeReview = {
 					id: 'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2-1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b',
 					lastActive: 1587559258000,
@@ -1116,6 +1116,7 @@ describe('GitGraphView', () => {
 							commitHash: '1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b',
 							compareWithHash: 'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2',
 							fileChanges: [],
+							relatedCommits: ['b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0'],
 							codeReview: getCodeReviewResolvedValue,
 							refresh: false,
 							error: null
@@ -1126,7 +1127,7 @@ describe('GitGraphView', () => {
 
 			it('Should get the data for the Commit Details View (Comparison with the Uncommitted Changes)', async () => {
 				// Setup
-				const getCommitComparisonResolvedValue = { fileChanges: [], error: null };
+				const getCommitComparisonResolvedValue = { fileChanges: [], relatedCommits: [], error: null };
 				const spyOnGetCommitComparison = jest.spyOn(dataSource, 'getCommitComparison');
 				const spyOnGetCodeReview = jest.spyOn(extensionState, 'getCodeReview');
 				spyOnGetCommitComparison.mockResolvedValueOnce(getCommitComparisonResolvedValue);
@@ -1152,6 +1153,7 @@ describe('GitGraphView', () => {
 							commitHash: utils.UNCOMMITTED,
 							compareWithHash: 'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2',
 							fileChanges: [],
+							relatedCommits: [],
 							codeReview: null,
 							refresh: false,
 							error: null

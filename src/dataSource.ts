@@ -421,18 +421,40 @@ export class DataSource extends Disposable {
 	 * @returns The comparison details.
 	 */
 	public getCommitComparison(repo: string, fromHash: string, toHash: string): Promise<GitCommitComparisonData> {
-		return Promise.all<DiffNameStatusRecord[], DiffNumStatRecord[], GitStatusFiles | null>([
+		return Promise.all<DiffNameStatusRecord[], DiffNumStatRecord[], GitStatusFiles | null, string[]>([
 			this.getDiffNameStatus(repo, fromHash, toHash === UNCOMMITTED ? '' : toHash),
 			this.getDiffNumStat(repo, fromHash, toHash === UNCOMMITTED ? '' : toHash),
-			toHash === UNCOMMITTED ? this.getStatus(repo) : Promise.resolve(null)
+			toHash === UNCOMMITTED ? this.getStatus(repo) : Promise.resolve(null),
+			this.getCommitComparisonRelatedCommits(repo, fromHash, toHash)
 		]).then((results) => {
 			return {
 				fileChanges: generateFileChanges(results[0], results[1], results[2]),
+				relatedCommits: results[3],
 				error: null
 			};
 		}).catch((errorMessage) => {
-			return { fileChanges: [], error: errorMessage };
+			return { fileChanges: [], relatedCommits: [], error: errorMessage };
 		});
+	}
+
+	/**
+	 * Get the commits that contributed to the difference between two revisions.
+	 * @param repo The path of the repository.
+	 * @param fromHash The commit hash the comparison is from.
+	 * @param toHash The commit hash the comparison is to.
+	 * @returns The hashes of commits reachable from either revision, but not both.
+	 */
+	private getCommitComparisonRelatedCommits(repo: string, fromHash: string, toHash: string) {
+		const from = fromHash === UNCOMMITTED ? 'HEAD' : fromHash;
+		const to = toHash === UNCOMMITTED ? 'HEAD' : toHash;
+		return this.spawnGit(['rev-list', from + '...' + to, '--'], repo, (stdout) => {
+			const lines = stdout.split(EOL_REGEX);
+			let hashes: string[] = [];
+			for (let i = 0; i < lines.length; i++) {
+				if (lines[i] !== '') hashes.push(lines[i]);
+			}
+			return hashes;
+		}).catch(() => []);
 	}
 
 	/**
@@ -1978,6 +2000,7 @@ export interface GitCommitDetailsData {
 
 interface GitCommitComparisonData {
 	fileChanges: GitFileChange[];
+	relatedCommits: string[];
 	error: ErrorInfo;
 }
 

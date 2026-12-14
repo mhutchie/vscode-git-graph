@@ -655,6 +655,12 @@ svg.openFolderIcon, svg.closedFolderIcon, svg.fileIcon{
 #commitTable tr.commit:hover, #commitTable tr.commit.contextMenuActive, #commitTable tr.commit.findCurrentCommit:hover, #commitTable tr.commit.graphVertexActive, #commitTable tr.commit.dialogActive{
 	background-color:rgba(128,128,128,0.15);
 }
+#commitTable tr.commit.commitComparisonRange{
+	background-color:var(--vscode-list-inactiveSelectionBackground, rgba(128,128,128,0.15));
+}
+#commitTable tr.commit.commitComparisonRange:hover, #commitTable tr.commit.commitComparisonRange.contextMenuActive, #commitTable tr.commit.commitComparisonRange.dialogActive, #commitTable tr.commit.commitComparisonRange.graphVertexActive{
+	background-color:var(--vscode-list-hoverBackground, rgba(128,128,128,0.25));
+}
 #commitTable tr.commit.commitDetailsOpen{
 	background-color:rgba(128,128,128,0.25);
 }

@@ -707,6 +707,7 @@ export interface ResponseCompareCommits extends ResponseWithErrorInfo {
 	readonly commitHash: string;
 	readonly compareWithHash: string;
 	readonly fileChanges: ReadonlyArray<GitFileChange>;
+	readonly relatedCommits: ReadonlyArray<string>;
 	readonly codeReview: CodeReview | null;
 	readonly refresh: boolean;
 }

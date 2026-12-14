@@ -1,3 +1,4 @@
+import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { AvatarManager } from './avatarManager';
@@ -772,7 +773,14 @@ export class GitGraphView extends Disposable {
 	 * @returns The WebviewUri.
 	 */
 	private getMediaUri(file: string) {
-		return this.panel.webview.asWebviewUri(this.getUri('media', file));
+		const uri = this.getUri('media', file);
+		let query: string;
+		try {
+			query = 'v=' + Math.floor(fs.statSync(uri.fsPath).mtimeMs);
+		} catch {
+			return this.panel.webview.asWebviewUri(uri);
+		}
+		return this.panel.webview.asWebviewUri(uri.with({ query: query }));
 	}
 
 	/**

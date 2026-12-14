@@ -751,6 +751,7 @@ class GitGraphView {
 			commitDetails: null,
 			fileChanges: null,
 			fileTree: null,
+			relatedCommits: null,
 			avatar: null,
 			codeReview: null,
 			lastViewedFile: null,
@@ -910,8 +911,9 @@ class GitGraphView {
 				} else {
 					// Commit Comparison is open
 					if (!expandedCommit.loading && expandedCommit.fileChanges !== null && expandedCommit.fileTree !== null) {
-						this.showCommitComparison(expandedCommit.commitHash, expandedCommit.compareWithHash, expandedCommit.fileChanges, expandedCommit.fileTree, expandedCommit.codeReview, expandedCommit.lastViewedFile, true);
-						if (expandedCommit.commitHash === UNCOMMITTED || expandedCommit.compareWithHash === UNCOMMITTED) {
+						const relatedCommits = expandedCommit.relatedCommits;
+						this.showCommitComparison(expandedCommit.commitHash, expandedCommit.compareWithHash, expandedCommit.fileChanges, expandedCommit.fileTree, relatedCommits, expandedCommit.codeReview, expandedCommit.lastViewedFile, true);
+						if (expandedCommit.commitHash === UNCOMMITTED || expandedCommit.compareWithHash === UNCOMMITTED || relatedCommits === null || typeof relatedCommits === 'undefined') {
 							this.requestCommitComparison(expandedCommit.commitHash, expandedCommit.compareWithHash, true);
 						}
 					} else {
@@ -2377,6 +2379,7 @@ class GitGraphView {
 		if (expandedCommit.compareWithElem !== null) {
 			expandedCommit.compareWithElem.classList.remove(CLASS_COMMIT_DETAILS_OPEN);
 		}
+		this.clearCommitComparisonRange();
 		GitGraphView.closeCdvContextMenuIfOpen(expandedCommit);
 		this.expandedCommit = null;
 		if (saveAndRender) {
@@ -2463,6 +2466,7 @@ class GitGraphView {
 			this.saveExpandedCommitLoading(parseInt(commitElem.dataset.id!), commit.hash, commitElem, compareWithCommit.hash, compareWithElem);
 			commitElem.classList.add(CLASS_COMMIT_DETAILS_OPEN);
 			compareWithElem.classList.add(CLASS_COMMIT_DETAILS_OPEN);
+			this.applyCommitComparisonRange();
 			this.renderCommitDetailsView(false);
 			this.requestCommitComparison(commit.hash, compareWithCommit.hash, false);
 		}
@@ -2475,6 +2479,7 @@ class GitGraphView {
 		if (expandedCommit.compareWithElem !== null) {
 			expandedCommit.compareWithElem.classList.remove(CLASS_COMMIT_DETAILS_OPEN);
 		}
+		this.clearCommitComparisonRange();
 		GitGraphView.closeCdvContextMenuIfOpen(expandedCommit);
 		if (saveAndRequestCommitDetails) {
 			if (expandedCommit.commitElem !== null) {
@@ -2487,7 +2492,37 @@ class GitGraphView {
 		}
 	}
 
-	public showCommitComparison(commitHash: string, compareWithHash: string, fileChanges: ReadonlyArray<GG.GitFileChange>, fileTree: FileTreeFolder, codeReview: GG.CodeReview | null, lastViewedFile: string | null, refresh: boolean) {
+	private applyCommitComparisonRange() {
+		this.clearCommitComparisonRange();
+
+		const expandedCommit = this.expandedCommit;
+		if (expandedCommit === null || expandedCommit.compareWithHash === null) return;
+
+		const relatedCommits = expandedCommit.relatedCommits;
+		if (relatedCommits === null || typeof relatedCommits === 'undefined') return;
+
+		let relatedLookup: { [hash: string]: boolean } = {};
+		for (let i = 0; i < relatedCommits.length; i++) {
+			relatedLookup[relatedCommits[i]] = true;
+		}
+
+		const elems = getCommitElems();
+		for (let i = 0; i < elems.length; i++) {
+			const commit = this.getCommitOfElem(elems[i]);
+			if (commit !== null && relatedLookup[commit.hash]) {
+				elems[i].classList.add(CLASS_COMMIT_COMPARISON_RANGE);
+			}
+		}
+	}
+
+	private clearCommitComparisonRange() {
+		const elems = getCommitElems();
+		for (let i = 0; i < elems.length; i++) {
+			elems[i].classList.remove(CLASS_COMMIT_COMPARISON_RANGE);
+		}
+	}
+
+	public showCommitComparison(commitHash: string, compareWithHash: string, fileChanges: ReadonlyArray<GG.GitFileChange>, fileTree: FileTreeFolder, relatedCommits: ReadonlyArray<string> | null, codeReview: GG.CodeReview | null, lastViewedFile: string | null, refresh: boolean) {
 		const expandedCommit = this.expandedCommit;
 		if (expandedCommit === null || expandedCommit.commitElem === null || expandedCommit.compareWithElem === null || expandedCommit.commitHash !== commitHash || expandedCommit.compareWithHash !== compareWithHash) return;
 
@@ -2496,12 +2531,14 @@ class GitGraphView {
 			expandedCommit.fileTree = fileTree;
 			GitGraphView.closeCdvContextMenuIfOpen(expandedCommit);
 		}
+		expandedCommit.relatedCommits = relatedCommits !== null && typeof relatedCommits !== 'undefined' ? relatedCommits : [];
 		expandedCommit.codeReview = codeReview;
 		if (!refresh) {
 			expandedCommit.lastViewedFile = lastViewedFile;
 		}
 		expandedCommit.commitElem.classList.add(CLASS_COMMIT_DETAILS_OPEN);
 		expandedCommit.compareWithElem.classList.add(CLASS_COMMIT_DETAILS_OPEN);
+		this.applyCommitComparisonRange();
 		expandedCommit.loading = false;
 		this.saveState();
 
@@ -3231,7 +3268,7 @@ window.addEventListener('load', () => {
 				break;
 			case 'compareCommits':
 				if (msg.error === null) {
-					gitGraph.showCommitComparison(msg.commitHash, msg.compareWithHash, msg.fileChanges, gitGraph.createFileTree(msg.fileChanges, msg.codeReview), msg.codeReview, msg.codeReview !== null ? msg.codeReview.lastViewedFile : null, msg.refresh);
+					gitGraph.showCommitComparison(msg.commitHash, msg.compareWithHash, msg.fileChanges, gitGraph.createFileTree(msg.fileChanges, msg.codeReview), msg.relatedCommits, msg.codeReview, msg.codeReview !== null ? msg.codeReview.lastViewedFile : null, msg.refresh);
 				} else {
 					gitGraph.closeCommitComparison(true);
 					dialog.showError('Unable to load Commit Comparison', msg.error, null, null);

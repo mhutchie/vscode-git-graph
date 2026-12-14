@@ -30,6 +30,7 @@ declare global {
 		commitDetails: GG.GitCommitDetails | null;
 		fileChanges: ReadonlyArray<GG.GitFileChange> | null;
 		fileTree: FileTreeFolder | null;
+		relatedCommits: ReadonlyArray<string> | null;
 		avatar: string | null;
 		codeReview: GG.CodeReview | null;
 		lastViewedFile: string | null;
